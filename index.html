@@ -1,0 +1,3569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IA no Dia a Dia — ROCONTEC × Nexus Mind</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #0EA5E9;
+  --secondary: #6366F1;
+  --accent: #22D3EE;
+  --bg: #050507;
+  --surface: #0C0C0F;
+  --surface-2: #131316;
+  --surface-3: #1A1A1F;
+  --border: rgba(255,255,255,0.06);
+  --border-hover: rgba(14,165,233,0.25);
+  --text: #F0F0F5;
+  --text-2: #9CA3AF;
+  --muted: #6B7280;
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --grad-brand: linear-gradient(135deg, #0EA5E9 0%, #6366F1 100%);
+  --grad-glow: linear-gradient(135deg, #22D3EE 0%, #0EA5E9 50%, #6366F1 100%);
+}
+
+* { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+
+body.print-mode { overflow: auto; height: auto; }
+
+.font-display { font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.grad-text {
+  background: var(--grad-glow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.grad-brand-bg { background: var(--grad-brand); }
+
+/* Deck container */
+.deck {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Slide */
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 200ms ease-in-out;
+  background: var(--bg);
+  overflow: hidden;
+}
+.slide.active { display: flex; opacity: 1; }
+
+/* 16:9 fluid type scale */
+.slide {
+  --base: clamp(10px, 1vw, 20px);
+  font-size: calc(var(--base) * 1.15);
+}
+
+/* Orbs */
+.orbs {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.28;
+  animation: float 20s ease-in-out infinite;
+}
+.orb-1 { top: -10%; left: -5%; width: 55vw; height: 55vw;
+  background: radial-gradient(circle, #0EA5E9 0%, transparent 70%);
+  animation-delay: 0s; }
+.orb-2 { bottom: -15%; right: -10%; width: 60vw; height: 60vw;
+  background: radial-gradient(circle, #6366F1 0%, transparent 70%);
+  animation-delay: -7s; }
+.orb-3 { top: 35%; left: 40%; width: 35vw; height: 35vw;
+  background: radial-gradient(circle, #22D3EE 0%, transparent 70%);
+  opacity: 0.22;
+  animation-delay: -12s; }
+
+@keyframes float {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  33% { transform: translate(3vw, -3vh) scale(1.08); }
+  66% { transform: translate(-2vw, 4vh) scale(0.95); }
+}
+
+.noise {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/></svg>");
+  z-index: 1;
+}
+
+/* Progress bar */
+.progress-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  padding: 1.5vh 2.5vw;
+  z-index: 50;
+  background: linear-gradient(180deg, rgba(5,5,7,0.85) 0%, rgba(5,5,7,0) 100%);
+  backdrop-filter: blur(8px);
+}
+.progress-bar.hidden { display: none; }
+
+.level-dot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6vw;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: all 300ms;
+}
+.level-dot .bar {
+  flex: 1;
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  transition: all 300ms;
+}
+.level-dot .label { white-space: nowrap; }
+.level-dot.done { color: rgba(99,102,241,0.45); }
+.level-dot.done .bar { background: rgba(99,102,241,0.35); }
+.level-dot.active { color: var(--accent); }
+.level-dot.active .bar {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+
+.slide-counter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Slide content wrapper */
+.slide-inner {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(40px, 6vh, 90px) clamp(48px, 6vw, 120px);
+  gap: clamp(20px, 3vh, 40px);
+}
+.slide-inner.centered {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.slide-inner.has-progress { padding-top: clamp(70px, 9vh, 130px); }
+
+/* Typography scale */
+.t-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(11px, 0.85vw, 14px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 500;
+}
+.t-h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(48px, 5.5vw, 96px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.t-h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 3.8vw, 68px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.t-h3 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: clamp(22px, 1.8vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.t-sub {
+  font-size: clamp(18px, 1.4vw, 28px);
+  color: var(--text-2);
+  line-height: 1.45;
+  font-weight: 400;
+}
+.t-body {
+  font-size: clamp(16px, 1.05vw, 20px);
+  line-height: 1.55;
+  color: var(--text);
+}
+.t-small {
+  font-size: clamp(13px, 0.9vw, 16px);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+/* CPAI framework — cores por letra */
+.cpai-c { color: #22D3EE; border-left: 3px solid #22D3EE; padding-left: 10px; }
+.cpai-p { color: #6366F1; border-left: 3px solid #6366F1; padding-left: 10px; }
+.cpai-a { color: #F59E0B; border-left: 3px solid #F59E0B; padding-left: 10px; }
+.cpai-i { color: #A855F7; border-left: 3px solid #A855F7; padding-left: 10px; }
+.cpai-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+.cpai-chip-c { background: rgba(34,211,238,0.15); color: #22D3EE; border: 1px solid rgba(34,211,238,0.3); }
+.cpai-chip-p { background: rgba(99,102,241,0.15); color: #818CF8; border: 1px solid rgba(99,102,241,0.3); }
+.cpai-chip-a { background: rgba(245,158,11,0.15); color: #F59E0B; border: 1px solid rgba(245,158,11,0.3); }
+.cpai-chip-i { background: rgba(168,85,247,0.15); color: #C084FC; border: 1px solid rgba(168,85,247,0.3); }
+.cpai-text-c { color: #22D3EE; }
+.cpai-text-p { color: #818CF8; }
+.cpai-text-a { color: #F59E0B; }
+.cpai-text-i { color: #C084FC; }
+
+/* Cards */
+.card {
+  background: rgba(12,12,15,0.7);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(20px, 2vw, 34px);
+  backdrop-filter: blur(20px);
+  transition: all 250ms;
+  position: relative;
+  overflow: hidden;
+}
+.card:hover {
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+}
+.card.accent {
+  background: linear-gradient(135deg, rgba(14,165,233,0.08) 0%, rgba(99,102,241,0.05) 100%);
+  border-color: rgba(14,165,233,0.25);
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.badge-maonamassa {
+  background: rgba(245,158,11,0.12);
+  color: var(--warning);
+  border: 1px solid rgba(245,158,11,0.35);
+}
+.badge-demo {
+  background: rgba(239,68,68,0.12);
+  color: var(--danger);
+  border: 1px solid rgba(239,68,68,0.4);
+  animation: pulseDemo 1.6s ease-in-out infinite;
+}
+.badge-case {
+  background: rgba(99,102,241,0.12);
+  color: #A5B4FC;
+  border: 1px solid rgba(99,102,241,0.35);
+}
+.badge-wow {
+  background: linear-gradient(135deg, rgba(34,211,238,0.15), rgba(99,102,241,0.15));
+  color: var(--accent);
+  border: 1px solid rgba(34,211,238,0.4);
+}
+@keyframes pulseDemo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+}
+
+/* Level tag big */
+.level-tag {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(140px, 18vw, 320px);
+  line-height: 0.9;
+  background: var(--grad-glow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.05em;
+  filter: drop-shadow(0 0 40px rgba(34,211,238,0.25));
+}
+
+/* Nav hints */
+.nav-hint {
+  position: fixed;
+  bottom: 2vh;
+  right: 2vw;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  z-index: 60;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 14px;
+  background: rgba(12,12,15,0.6);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+.kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--text);
+}
+
+/* Print */
+@media print {
+  html, body { overflow: visible !important; height: auto !important; background: #050507 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .deck { display: block; height: auto; }
+  .slide { display: flex !important; opacity: 1 !important; position: relative !important; inset: auto !important; width: 100vw; height: 100vh; page-break-after: always; break-after: page; }
+  .nav-hint, .shortcut-hint { display: none !important; }
+  @page { size: A4 landscape; margin: 0; }
+}
+
+/* Utility grids */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 1.5vw, 28px); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 2vw, 40px); }
+.grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(12px, 1vw, 20px); }
+
+/* Tag chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: clamp(14px, 1vw, 18px);
+  color: var(--text);
+  transition: all 200ms;
+}
+.chip:hover { border-color: var(--border-hover); color: var(--accent); }
+
+/* Ferramenta cards (tool pages) */
+.tool-hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  padding: clamp(18px, 1.8vw, 28px);
+  background: rgba(12,12,15,0.8);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.tool-logo {
+  width: clamp(64px, 7vw, 120px);
+  height: clamp(64px, 7vw, 120px);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(24px, 3vw, 48px);
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.tool-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+/* Logo sobre fundo claro (para logos escuras como Lovable, Manus, Notion preto) */
+.tool-logo.logo-light-bg {
+  background: #FFFFFF;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+/* Logo em fundo neutro translúcido (para logos coloridas que precisam respirar) */
+.tool-logo.logo-neutral-bg {
+  background: rgba(255,255,255,0.96);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Table */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: clamp(13px, 1vw, 18px);
+}
+.tbl th {
+  text-align: left;
+  padding: 14px 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+}
+.tbl td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.tbl tr:last-child td { border-bottom: none; }
+.tbl td:first-child { font-weight: 600; color: var(--accent); }
+
+/* Timeline */
+.timeline {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  width: 100%;
+}
+.tl-station {
+  flex: 1;
+  position: relative;
+  padding: 20px 14px 14px;
+  border-top: 2px solid rgba(255,255,255,0.08);
+}
+.tl-station::before {
+  content: '';
+  position: absolute;
+  top: -8px; left: 14px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--primary);
+}
+.tl-station.hot::before { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+/* Dot / mini icon */
+.mini-ico {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+/* Subtle separator */
+.sep {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  width: 100%;
+}
+
+/* Compare panes (slide 6, 36, etc) */
+.pane {
+  padding: clamp(24px, 2.6vw, 48px);
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.4vw, 24px);
+}
+.pane-a {
+  background: linear-gradient(145deg, rgba(14,165,233,0.10) 0%, rgba(14,165,233,0.02) 100%);
+  border: 1px solid rgba(14,165,233,0.28);
+}
+.pane-b {
+  background: linear-gradient(145deg, rgba(99,102,241,0.10) 0%, rgba(99,102,241,0.02) 100%);
+  border: 1px solid rgba(99,102,241,0.28);
+}
+
+/* Barra multiplicador */
+.mult-bar {
+  height: clamp(36px, 4vw, 64px);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding-left: 18px;
+  color: #fff;
+  font-weight: 600;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(14px, 1.2vw, 22px);
+}
+
+/* Selo checkmark N1..N5 */
+.seal {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.5vw, 26px);
+  padding: clamp(14px, 1.4vw, 24px) clamp(18px, 2vw, 36px);
+  background: rgba(12,12,15,0.7);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.seal-check {
+  width: clamp(36px, 3.4vw, 56px);
+  height: clamp(36px, 3.4vw, 56px);
+  border-radius: 50%;
+  background: var(--grad-brand);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 800;
+}
+
+/* Cover specific */
+.cover-hero {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(40px, 5vh, 80px) clamp(60px, 7vw, 140px);
+}
+
+/* Network illustration (slide 5) */
+.neural {
+  width: 100%; aspect-ratio: 1.6;
+  display: block;
+}
+
+/* Inline code */
+code.ic {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.9em;
+  color: var(--accent);
+}
+
+/* Keyboard go-to overlay */
+.goto-overlay {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  z-index: 100;
+  padding: 30px 48px;
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 48px;
+  color: var(--accent);
+  display: none;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+}
+.goto-overlay.show { display: block; }
+
+/* Tool color accents */
+.c-openai { background: linear-gradient(135deg, #10A37F 0%, #0E8A6A 100%); color: white; }
+.c-claude { background: linear-gradient(135deg, #D97757 0%, #B85D3F 100%); color: white; }
+.c-gemini { background: linear-gradient(135deg, #4285F4 0%, #9B72CB 50%, #D96570 100%); color: white; }
+.c-notebook { background: linear-gradient(135deg, #1A73E8 0%, #4285F4 100%); color: white; }
+.c-manus { background: linear-gradient(135deg, #7C3AED 0%, #1F1F1F 100%); color: white; }
+
+/* Integracoes logo grid */
+.logo-cell {
+  aspect-ratio: 1.6;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: clamp(11px, 0.95vw, 16px);
+  color: var(--text-2);
+  transition: all 200ms;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.logo-cell:hover { color: var(--accent); border-color: var(--border-hover); }
+.logo-cell img {
+  max-width: 80%;
+  max-height: 60%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+.logo-cell.logo-cell-img {
+  background: rgba(255,255,255,0.96);
+  border-color: rgba(255,255,255,0.12);
+}
+.logo-cell.logo-cell-img:hover { border-color: var(--accent); background: #ffffff; }
+
+/* Slide 39 — n8n canvas mock */
+.n8n-canvas {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(10px, 1vw, 18px);
+  align-items: center;
+}
+.n8n-node {
+  background: var(--surface-2);
+  border: 1px solid var(--border-hover);
+  border-radius: 12px;
+  padding: clamp(10px, 1.1vw, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+.n8n-node .ntitle { font-family: 'JetBrains Mono', monospace; font-size: 0.8em; color: var(--accent); letter-spacing: 0.1em; }
+.n8n-node .ndesc { font-size: 0.85em; color: var(--text-2); }
+.n8n-arrow { color: var(--primary); text-align: center; font-size: 1.4em; }
+
+/* Footer cover */
+.cover-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Mini rocontec label */
+.corp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.corp .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+/* QR placeholder */
+.qr {
+  width: clamp(120px, 10vw, 180px);
+  height: clamp(120px, 10vw, 180px);
+  background:
+    repeating-linear-gradient(90deg, #fff 0 4px, transparent 4px 8px),
+    repeating-linear-gradient(0deg, #fff 0 4px, transparent 4px 8px),
+    #000;
+  background-blend-mode: multiply;
+  border: 4px solid white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  color: #000;
+  font-weight: 700;
+}
+</style>
+</head>
+<body>
+
+<div id="deck" class="deck">
+
+<!-- ========== SLIDE 1 — CAPA ========== -->
+<section class="slide" data-level="0">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="cover-hero">
+    <div class="cover-footer">
+      <div class="flex items-center gap-5">
+        <img src="Logo_rocontec_fundotransparente.png" alt="ROCONTEC" style="height: clamp(96px, 9vw, 160px); width: auto;">
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="font-display font-bold" style="font-size: clamp(18px, 1.4vw, 28px);">Nexus Mind</span>
+      </div>
+    </div>
+
+    <div class="flex flex-col justify-center gap-6">
+      <div class="t-eyebrow">Treinamento in-company · 22 de abril · 8h–13h</div>
+      <h1 class="font-display" style="font-weight:800; font-size: clamp(72px, 8vw, 160px); line-height:0.92; letter-spacing:-0.04em;">
+        IA no<br/><span class="grad-text">Dia a Dia</span>
+      </h1>
+      <p class="t-sub" style="max-width: 900px;">Do Copiloto ao Piloto Automático — 5 horas para sua rotina nunca mais ser a mesma.</p>
+    </div>
+
+    <div class="cover-footer">
+      <div class="corp"><span class="dot"></span> ROCONTEC × Nexus Mind · Lucas Assumpção · Facilitador</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 3 — AGENDA ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">2 · A viagem de hoje</div>
+    <h2 class="t-h2">6 estações. <span class="grad-text">Cada uma sobe 1 nível.</span></h2>
+
+    <div class="timeline" style="margin-top: clamp(30px,4vh,60px);">
+      <div class="tl-station hot">
+        <div class="t-eyebrow" style="color:var(--accent);">N1 · 20min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Terreno</div>
+        <div class="t-small" style="margin-top:8px;">Mapa do cérebro da IA + a metáfora âncora.</div>
+      </div>
+      <div class="tl-station">
+        <div class="t-eyebrow">N2 · 45min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Copiloto básico</div>
+        <div class="t-small" style="margin-top:8px;">O esquadrão: ChatGPT, Claude, Gemini, NotebookLM, Manus.</div>
+      </div>
+      <div class="tl-station">
+        <div class="t-eyebrow">N3 · 50min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Copiloto avançado</div>
+        <div class="t-small" style="margin-top:8px;">Framework CPAI. Prompts que entregam.</div>
+      </div>
+      <div class="tl-station">
+        <div class="t-eyebrow">N4 · 60min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Copiloto aplicado</div>
+        <div class="t-small" style="margin-top:8px;">5 rotinas resolvidas com seus dados.</div>
+      </div>
+      <div class="tl-station">
+        <div class="t-eyebrow">N5 · 75min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Piloto Automático</div>
+        <div class="t-small" style="margin-top:8px;">GPTs, N8N e agentes autônomos.</div>
+      </div>
+      <div class="tl-station">
+        <div class="t-eyebrow">N6 · 35min</div>
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);margin-top:8px;">Decolagem</div>
+        <div class="t-small" style="margin-top:8px;">Plano de 7 dias + Q&A.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ========== SLIDE 4 — QUEBRA-GELO ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">3 · Quebra-gelo · 4 minutos</div>
+    <h2 class="t-h1" style="max-width:1400px;">Qual seu maior <span class="grad-text">"peso"</span><br/>no trabalho repetitivo?</h2>
+    <p class="t-sub" style="max-width:900px;">Pensa em <b style="color:var(--text);">UMA</b> tarefa que você adoraria nunca mais fazer.</p>
+
+    <div class="flex flex-wrap gap-4 justify-center" style="max-width:1100px;margin-top:clamp(20px,3vh,40px);">
+      <div class="chip">Relatórios</div>
+      <div class="chip">Planilhas</div>
+      <div class="chip">E-mails</div>
+      <div class="chip">Atas</div>
+      <div class="chip">Conciliações</div>
+      <div class="chip">Outros</div>
+    </div>
+    <p class="t-small font-mono" style="margin-top:clamp(20px,3vh,40px);">Guarda essa tarefa. Durante o dia a gente resolve ela.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.1 — CÉREBRO EXPONENCIAL ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">4 · N1 · Manifesto · 3min</div>
+    <h2 class="t-h1">Bem-vindos à era do <span class="grad-text">cérebro exponencial.</span></h2>
+    <p class="t-sub" style="max-width:1000px;">A máquina não te substitui. Ela te multiplica — se você souber questionar.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="mini-ico" style="width:clamp(56px,5vw,88px);height:clamp(56px,5vw,88px);border-radius:18px;background:linear-gradient(135deg,rgba(34,211,238,0.15),rgba(14,165,233,0.05));border-color:rgba(34,211,238,0.35);margin-bottom:18px;">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <h3 class="t-h3">Velocidade</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">O que você fazia em 1 hora, ela faz em 1 minuto. Dá pra fazer <b style="color:var(--text);">60 vezes mais</b>, OU 60 vezes melhor.</p>
+      </div>
+      <div class="card">
+        <div class="mini-ico" style="width:clamp(56px,5vw,88px);height:clamp(56px,5vw,88px);border-radius:18px;background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(14,165,233,0.05));border-color:rgba(99,102,241,0.35);margin-bottom:18px;">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h10M12 8.5v7M6 7.5l5.5 9M18 7.5l-5.5 9M7 18h3M14 18h3"/></svg>
+        </div>
+        <h3 class="t-h3">Alcance</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">Você conversa com <b style="color:var(--text);">1.000 especialistas</b> na mesma pergunta. Cada LLM acumulou a leitura de décadas de conhecimento humano.</p>
+      </div>
+      <div class="card">
+        <div class="mini-ico" style="width:clamp(56px,5vw,88px);height:clamp(56px,5vw,88px);border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(217,119,87,0.05));border-color:rgba(245,158,11,0.35);margin-bottom:18px;color:var(--warning);">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>
+        </div>
+        <h3 class="t-h3">Curiosidade</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">A limitação agora é <b style="color:var(--text);">a pergunta</b> — não a resposta. Quem questiona melhor, colhe melhor.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;line-height:1.35;">Bem-vindo ao tempo em que <span class="grad-text">a qualidade do seu pensamento</span> virou o gargalo — e o gargalo ficou no seu controle.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.2 — TUDO É POSSÍVEL ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">5 · N1 · O novo patamar · 4min</div>
+    <h2 class="t-h2">Tudo o que você imaginar <span class="grad-text">tem um caminho IA.</span></h2>
+    <p class="t-sub">A pergunta deixou de ser <b style="color:var(--text);">"será que dá?"</b>. Virou <b style="color:var(--text);">"em quantos minutos?"</b>.</p>
+
+    <div class="grid-5" style="flex:1;align-items:stretch;">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:clamp(36px,3.5vw,56px);line-height:1;">📱</div>
+        <div class="t-small" style="color:var(--muted);text-decoration:line-through;">Até ontem: time de dev + 3 meses</div>
+        <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);line-height:1.25;">Hoje: Lovable · 30 min</div>
+        <p class="t-small" style="margin-top:auto;">Criar um app do zero descrevendo em português.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:clamp(36px,3.5vw,56px);line-height:1;">📚</div>
+        <div class="t-small" style="color:var(--muted);text-decoration:line-through;">Até ontem: analista + 1 semana</div>
+        <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);line-height:1.25;">Hoje: Claude + NotebookLM · 5 min</div>
+        <p class="t-small" style="margin-top:auto;">Ler 100 contratos, extrair cláusulas críticas, comparar.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:clamp(36px,3.5vw,56px);line-height:1;">🤖</div>
+        <div class="t-small" style="color:var(--muted);text-decoration:line-through;">Até ontem: 3 SDRs em escala</div>
+        <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);line-height:1.25;">Hoje: Agente · 1× pago</div>
+        <p class="t-small" style="margin-top:auto;">Qualifica lead, agenda reunião, envia proposta.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:clamp(36px,3.5vw,56px);line-height:1;">⚙️</div>
+        <div class="t-small" style="color:var(--muted);text-decoration:line-through;">Até ontem: engenheiros de software</div>
+        <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);line-height:1.25;">Hoje: Claude Code · qualquer um com laptop</div>
+        <p class="t-small" style="margin-top:auto;">A IA construindo outras IAs, aplicativos e automações.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:clamp(36px,3.5vw,56px);line-height:1;">🧾</div>
+        <div class="t-small" style="color:var(--muted);text-decoration:line-through;">Até ontem: scripts + integração manual</div>
+        <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);line-height:1.25;">Hoje: N8N + GPT · drag and drop</div>
+        <p class="t-small" style="margin-top:auto;">Conciliação, relatórios, e-mails, tudo automático.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">Essas 5 cartas <span class="grad-text">já estão em cima da mesa</span>. Vocês vão ver todas hoje.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.3 — PRÉVIA DO DIA ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">6 · N1 · Prévia do dia · 3min</div>
+    <h2 class="t-h2">O que vocês vão <span class="grad-text">ver hoje.</span></h2>
+    <p class="t-sub">5 frentes. Cada uma com demonstração ao vivo e aplicação direta no dia a dia.</p>
+
+    <div class="grid-5" style="flex:1;align-items:stretch;">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(44px,4vw,64px);height:clamp(44px,4vw,64px);border-radius:14px;"><img src="recursos/logos/notebooklm.png" alt="NotebookLM"></div>
+        <div class="font-display font-bold" style="font-size:clamp(16px,1.2vw,22px);">NotebookLM</div>
+        <p class="t-small" style="margin-top:auto;">100 páginas de norma técnica viram consultor seu em 2 minutos.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(44px,4vw,64px);height:clamp(44px,4vw,64px);border-radius:14px;"><img src="recursos/logos/n8n.svg" alt="N8N"></div>
+        <div class="font-display font-bold" style="font-size:clamp(16px,1.2vw,22px);">N8N</div>
+        <p class="t-small">Gmail → ChatGPT → Sheets automático.</p>
+        <div class="badge badge-demo" style="margin-top:auto;align-self:flex-start;font-size:0.6rem;padding:4px 10px;">● DEMO AO VIVO</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;border-color:rgba(34,211,238,0.35);">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(44px,4vw,64px);height:clamp(44px,4vw,64px);border-radius:14px;"><img src="recursos/logos/lovable.svg" alt="Lovable"></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="font-display font-bold" style="font-size:clamp(16px,1.2vw,22px);">Lovable</div>
+          <div class="badge badge-wow" style="font-size:0.55rem;padding:3px 8px;">WOW</div>
+        </div>
+        <p class="t-small">Criar um sistema ROCONTEC do zero em 3 minutos.</p>
+        <div class="badge badge-demo" style="margin-top:auto;align-self:flex-start;font-size:0.6rem;padding:4px 10px;">● DEMO AO VIVO</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="tool-logo" style="width:clamp(44px,4vw,64px);height:clamp(44px,4vw,64px);font-size:clamp(18px,1.6vw,26px);border-radius:14px;background:var(--grad-brand);color:white;padding:0;">3×</div>
+        <div class="font-display font-bold" style="font-size:clamp(16px,1.2vw,22px);">3 Cases Nexus</div>
+        <p class="t-small" style="margin-top:auto;">Stella, Gestão de Frotas e Data Book — projetos reais em produção.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;border-color:rgba(34,211,238,0.35);">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(44px,4vw,64px);height:clamp(44px,4vw,64px);border-radius:14px;"><img src="recursos/logos/claude-symbol.png" alt="Claude Code"></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="font-display font-bold" style="font-size:clamp(16px,1.2vw,22px);">Claude Code</div>
+          <div class="badge badge-wow" style="font-size:0.55rem;padding:3px 8px;">WOW</div>
+        </div>
+        <p class="t-small">Software programando software.</p>
+        <div class="badge badge-demo" style="margin-top:auto;align-self:flex-start;font-size:0.6rem;padding:4px 10px;">● DEMO AO VIVO</div>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">5 demonstrações ao vivo. <span class="grad-text">Material aplicável a partir de amanhã.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.4 — 4 CONCEITOS ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">7 · N1 · Fundamento · 5min</div>
+    <h2 class="t-h2">Seis conceitos <span class="grad-text">sustentam o dia.</span></h2>
+    <p class="t-sub">80% do resultado depende deles. 20% vem da prática.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;gap:clamp(10px,1vw,18px);">
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">01</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">Contexto</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">Tudo o que se diz antes da pergunta: situação, objetivo, restrições. Mais contexto, resposta melhor.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">02</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">Prompt</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">Como se pergunta. A mesma ferramenta entrega resposta genérica ou precisa conforme o prompt.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">03</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">Modelo</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">GPT, Claude, Gemini. Cada um com perfil e força distintos. O modelo certo triplica qualidade no mesmo tempo.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">04</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">Tokens / Janela de contexto</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">Quanto a IA lê de uma vez. Explica por que Claude lida com contratos longos e modelos menores travam em documentos extensos.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">05</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">RAG / Base de conhecimento</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">A IA consulta o material da empresa antes de responder. É o motor do NotebookLM e dos GPTs customizados.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(16px,1.4vw,24px);border-color:rgba(245,158,11,0.25);">
+        <div class="flex items-start gap-4">
+          <div class="font-display grad-text" style="font-size:clamp(32px,2.6vw,48px);font-weight:800;line-height:1;flex-shrink:0;">06</div>
+          <div style="flex:1;">
+            <h3 class="t-h3" style="font-size:clamp(18px,1.4vw,24px);">Alucinação</h3>
+            <p class="t-small" style="margin-top:6px;color:var(--text-2);">Quando a IA inventa um fato com aparência plausível. Resposta convincente, mas errada. Em tarefa crítica, sempre conferir.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:clamp(14px,1.3vw,22px);">
+      <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Vocabulário do dia</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,1.2vw,22px);">
+        <div>
+          <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);margin-bottom:4px;">LLM</div>
+          <p class="t-small" style="color:var(--text-2);">Large Language Model. Rede neural com centenas de bilhões de parâmetros, treinada em trilhões de tokens.</p>
+        </div>
+        <div>
+          <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);margin-bottom:4px;">Prompt</div>
+          <p class="t-small" style="color:var(--text-2);">Instrução em linguagem natural que define contexto, objetivo e restrições da resposta.</p>
+        </div>
+        <div>
+          <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);margin-bottom:4px;">Token</div>
+          <p class="t-small" style="color:var(--text-2);">Unidade mínima que o modelo processa. ~0,5 palavra em português. Claude 4.5 lê 200 mil por vez.</p>
+        </div>
+        <div>
+          <div class="font-display font-bold grad-text" style="font-size:clamp(15px,1.1vw,20px);margin-bottom:4px;">Alucinação</div>
+          <p class="t-small" style="color:var(--text-2);">Resposta factualmente incorreta com aparência plausível. 3% a 15% nos modelos de ponta.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.45 — 4 ARMADILHAS ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">8 · N1 · Maturidade · 3min</div>
+    <h2 class="t-h2"><span class="grad-text">4 armadilhas</span> que travam quem usa IA.</h2>
+    <p class="t-sub" style="max-width:1000px;">O gargalo não é a IA. É como a gente pergunta.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);">
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">1</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Parar na 1ª resposta.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">A melhor resposta quase nunca é a primeira.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">2</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Obsessão pelo prompt perfeito.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">Prompt perfeito não existe. Contexto rico, sim.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">3</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Confiar sem conferir.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">Ela alucina. Você confere. Sempre.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">4</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Aceitar resposta genérica.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">Se serve pra qualquer empresa, não serve pra você.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">Quem <span class="grad-text">questiona melhor,</span> recebe melhor.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 4.5 — IA-FIRST ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">9 · N1 · Mindset · 3min</div>
+    <h2 class="t-h2">Não é <span style="opacity:0.5;">usar</span> IA. É <span class="grad-text">pensar com ela.</span></h2>
+    <p class="t-sub">Antes de fazer qualquer tarefa hoje, passa por essas 3 perguntas.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="font-display grad-text" style="font-size:clamp(120px,12vw,220px);font-weight:800;line-height:0.85;letter-spacing:-0.05em;filter:drop-shadow(0 0 30px rgba(34,211,238,0.3));">1</div>
+        <h3 class="t-h3" style="font-size:clamp(20px,1.6vw,28px);">E se eu pedisse pra IA fazer isso?</h3>
+        <p class="t-small" style="color:var(--text-2);margin-top:auto;">Comece pela hipótese. <b style="color:var(--text);">80% das tarefas</b> têm alguma parte que a IA pode fazer melhor ou mais rápido.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="font-display grad-text" style="font-size:clamp(120px,12vw,220px);font-weight:800;line-height:0.85;letter-spacing:-0.05em;filter:drop-shadow(0 0 30px rgba(99,102,241,0.3));">2</div>
+        <h3 class="t-h3" style="font-size:clamp(20px,1.6vw,28px);">Qual a melhor forma de pedir?</h3>
+        <p class="t-small" style="color:var(--text-2);margin-top:auto;">Qual modelo, qual contexto, qual formato. Isso é o que separa <b style="color:var(--text);">"usou IA"</b> de <b style="color:var(--accent);">"usou IA bem"</b>.</p>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="font-display grad-text" style="font-size:clamp(120px,12vw,220px);font-weight:800;line-height:0.85;letter-spacing:-0.05em;filter:drop-shadow(0 0 30px rgba(14,165,233,0.3));">3</div>
+        <h3 class="t-h3" style="font-size:clamp(20px,1.6vw,28px);">Como nunca mais fazer isso manualmente?</h3>
+        <p class="t-small" style="color:var(--text-2);margin-top:auto;">Se a tarefa se repete, automatiza. GPT customizado, N8N, agente. <b style="color:var(--text);">Pergunta final</b> antes de salvar.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">Toda tarefa passa por essas 3. <span class="grad-text">Antes da caneta.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 6 — METÁFORA ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">10 · O slide âncora do dia</div>
+    <h2 class="t-h1" style="text-align:center;"><span style="color:#22D3EE;">Copiloto</span> ou <span style="color:#818CF8;">Piloto Automático</span>?</h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="pane pane-a">
+        <div class="t-eyebrow" style="color:var(--accent);">MODO 1 · COPILOTO</div>
+        <h3 class="t-h2" style="font-size:clamp(32px,2.8vw,52px);">Você no comando.</h3>
+        <p class="t-body" style="color:var(--text-2);">A IA te ajuda a pensar, escrever, analisar. <b style="color:var(--text);">Segundos/minutos</b> por tarefa.</p>
+        <div class="flex flex-wrap gap-2" style="margin-top:auto;">
+          <div class="chip" style="font-size:0.9em;">ChatGPT</div>
+          <div class="chip" style="font-size:0.9em;">Claude</div>
+          <div class="chip" style="font-size:0.9em;">Gemini</div>
+          <div class="chip" style="font-size:0.9em;">NotebookLM</div>
+          <div class="chip" style="font-size:0.9em;">Manus</div>
+        </div>
+      </div>
+      <div class="pane pane-b">
+        <div class="t-eyebrow" style="color:#A5B4FC;">MODO 2 · PILOTO AUTOMÁTICO</div>
+        <h3 class="t-h2" style="font-size:clamp(32px,2.8vw,52px);">A IA opera sozinha.</h3>
+        <p class="t-body" style="color:var(--text-2);">Você define o roteiro, ela executa 24/7. <b style="color:var(--text);">Horas/dias</b> de trabalho viram minutos.</p>
+        <div class="flex flex-wrap gap-2" style="margin-top:auto;">
+          <div class="chip" style="font-size:0.9em;">GPTs</div>
+          <div class="chip" style="font-size:0.9em;">N8N</div>
+          <div class="chip" style="font-size:0.9em;">Agentes</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="font-display" style="text-align:center;font-size:clamp(18px,1.4vw,28px);color:var(--text-2);"><span class="grad-text font-bold">Hoje você aprende os dois</span> — nessa ordem.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE — TEASER DATABOOK (N1) ========== -->
+<section class="slide" data-level="1">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-case">CASE NEXUS · TEASER</div>
+      <div class="t-eyebrow">11 · N1 · Teaser de Piloto Automático · 3min</div>
+    </div>
+    <h2 class="t-h1"><span class="grad-text">Databook Saquetto.</span></h2>
+    <p class="t-sub">Caso real de automação N8N em produção.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(20px,2.4vw,44px);">
+      <div style="display:flex;flex-direction:column;justify-content:space-around;gap:clamp(14px,1.8vh,28px);">
+        <div>
+          <div class="font-display grad-text" style="font-size:clamp(52px,5vw,96px);font-weight:800;line-height:1;letter-spacing:-0.04em;">5h → 5min</div>
+          <p class="t-small" style="margin-top:10px;">Tempo de montagem antes e depois do agente.</p>
+        </div>
+        <div>
+          <div class="font-display grad-text" style="font-size:clamp(52px,5vw,96px);font-weight:800;line-height:1;letter-spacing:-0.04em;">97,9%</div>
+          <p class="t-small" style="margin-top:10px;">De economia de tempo humano por entrega.</p>
+        </div>
+        <div>
+          <div class="font-display grad-text" style="font-size:clamp(52px,5vw,96px);font-weight:800;line-height:1;letter-spacing:-0.04em;">100%</div>
+          <p class="t-small" style="margin-top:10px;">Padronização de entrega — sempre o mesmo layout.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:clamp(12px,1.4vw,22px);overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0A0A0D;">
+        <img src="recursos/Databook_N8n.png" alt="Workflow N8N — Databook Saquetto" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:12px;">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 7 — ABRE N2 ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">12 · N2 · Abertura · 45min</div>
+    <div class="level-tag">N2</div>
+    <h2 class="t-h1" style="margin-top:-20px;">O esquadrão de<br/><span class="grad-text">copilotos.</span></h2>
+    <p class="t-sub" style="max-width:1100px;">Mesma família, talentos diferentes. <b style="color:var(--text);">Saber qual convocar é 50% da briga.</b></p>
+  </div>
+</section>
+
+<!-- ========== SLIDE — ECOSSISTEMA DE IA CORPORATIVO ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <style>
+    .eco-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 45% 55%;
+      gap: clamp(16px, 1.8vw, 36px);
+      align-items: stretch;
+      min-height: 0;
+    }
+    .eco-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(14px, 1.6vh, 24px);
+      padding-right: clamp(8px, 1vw, 20px);
+    }
+    .eco-right {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .constellation {
+      position: relative;
+      width: 100%;
+      max-width: min(820px, 78vh);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      overflow: visible;
+    }
+    .constellation .nucleus {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 30%; height: 30%;
+      border-radius: 50%;
+      background: var(--grad-brand);
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 8%;
+      box-shadow: 0 0 80px rgba(14,165,233,0.45), inset 0 0 40px rgba(255,255,255,0.08);
+      z-index: 5;
+    }
+    .constellation .nucleus span {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: clamp(13px, 1.1vw, 18px);
+      color: #fff;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+    .constellation svg.orbit-lines {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    /* Anel interno — 6 protagonistas (com logo) */
+    .constellation .satellite {
+      position: absolute;
+      width: 14%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.98);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 0 1px rgba(14,165,233,0.08);
+      padding: 2.8%;
+      text-align: center;
+      z-index: 4;
+    }
+    .constellation .satellite img {
+      width: 72%;
+      height: 72%;
+      object-fit: contain;
+    }
+    .constellation .sat-label {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 0.9vw, 14px);
+      color: var(--text);
+      white-space: nowrap;
+      z-index: 6;
+    }
+    .constellation .sat-role {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 24px);
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(9px, 0.7vw, 11px);
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      z-index: 6;
+    }
+    /* Satélites inferiores: labels acima, não embaixo */
+    .constellation .satellite.sat-flip .sat-label {
+      top: auto;
+      bottom: calc(100% + 24px);
+    }
+    .constellation .satellite.sat-flip .sat-role {
+      top: auto;
+      bottom: calc(100% + 6px);
+    }
+    /* Anel externo — 9 menções (só texto) */
+    .constellation .mention {
+      position: absolute;
+      width: 10.5%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(8px);
+      padding: 2.2%;
+      text-align: center;
+      z-index: 3;
+    }
+    .constellation .mention .mention-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: clamp(9px, 0.72vw, 12px);
+      color: #fff;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+    }
+    .constellation .mention .mention-role {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(7.5px, 0.55vw, 9.5px);
+      color: rgba(34,211,238,0.9);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    /* Anel interno — 6 posições a 60° (r = 33%) */
+    .sat-1 { top: 17%;   left: 50%;   }  /* 0°   — topo          */
+    .sat-2 { top: 33.5%; left: 78.6%; }  /* 60°  — direita alta  */
+    .sat-3 { top: 66.5%; left: 78.6%; }  /* 120° — direita baixa */
+    .sat-4 { top: 83%;   left: 50%;   }  /* 180° — base          */
+    .sat-5 { top: 66.5%; left: 21.4%; }  /* 240° — esquerda baixa*/
+    .sat-6 { top: 33.5%; left: 21.4%; }  /* 300° — esquerda alta */
+    /* Anel externo — 9 posições a 40° com offset de 30° (r = 46%) */
+    .men-1 { top: 10.2%; left: 73%;   }  /* 30°  */
+    .men-2 { top: 34.3%; left: 93.2%; }  /* 70°  */
+    .men-3 { top: 65.7%; left: 93.2%; }  /* 110° */
+    .men-4 { top: 89.8%; left: 73%;   }  /* 150° */
+    .men-5 { top: 95.3%; left: 42%;   }  /* 190° */
+    .men-6 { top: 79.6%; left: 15%;   }  /* 230° */
+    .men-7 { top: 50%;   left: 4%;    }  /* 270° */
+    .men-8 { top: 20.4%; left: 15%;   }  /* 310° */
+    .men-9 { top: 4.7%;  left: 42%;   }  /* 350° */
+
+    @keyframes orbit-pulse {
+      0%, 100% { opacity: 0.22; }
+      50%      { opacity: 0.5; }
+    }
+    .constellation svg.orbit-lines line,
+    .constellation svg.orbit-lines circle { animation: orbit-pulse 7s ease-in-out infinite; }
+
+    .eco-anchor {
+      background: linear-gradient(135deg, rgba(14,165,233,0.10) 0%, rgba(99,102,241,0.06) 100%);
+      border: 1px solid rgba(14,165,233,0.25);
+      border-radius: 16px;
+      padding: clamp(14px, 1.4vw, 22px) clamp(16px, 1.6vw, 26px);
+      margin-top: clamp(10px, 1.4vh, 22px);
+    }
+
+    /* Degradação: em telas muito estreitas (ex.: mobile), stack vertical */
+    @media (max-width: 900px) {
+      .eco-split { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .eco-left { padding-right: 0; }
+      .constellation { max-width: min(560px, 60vh); }
+    }
+  </style>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">13 · N2 · Princípio · 3min</div>
+
+    <div class="eco-split">
+      <!-- COLUNA ESQUERDA — Texto -->
+      <div class="eco-left">
+        <h2 class="t-h1" style="font-size:clamp(36px,3.6vw,64px);">
+          Empresa madura não usa <span class="grad-text">uma IA</span>.<br/>
+          Usa um <span class="grad-text">ecossistema de IA</span>.
+        </h2>
+        <p class="t-sub" style="max-width:520px;">Cada demanda pede um modelo diferente. Saber combinar é o que define o resultado.</p>
+        <div class="eco-anchor">
+          <p class="font-display" style="font-size:clamp(16px,1.4vw,22px); font-weight:700; margin:0; line-height:1.25;">
+            Escolher o modelo certo é <span class="grad-text">metade do trabalho.</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA — Constelação -->
+      <div class="eco-right">
+        <div class="constellation">
+          <svg class="orbit-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <!-- Círculos de anel (guias sutis) -->
+            <circle cx="50" cy="50" r="33" fill="none" stroke="rgba(34,211,238,0.12)" stroke-width="0.2" stroke-dasharray="0.6 0.9"/>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(99,102,241,0.10)" stroke-width="0.2" stroke-dasharray="0.6 0.9"/>
+            <!-- Linhas do núcleo ao anel interno (6) -->
+            <line x1="50" y1="50" x2="50"   y2="17"   stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <line x1="50" y1="50" x2="78.6" y2="33.5" stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <line x1="50" y1="50" x2="78.6" y2="66.5" stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <line x1="50" y1="50" x2="50"   y2="83"   stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <line x1="50" y1="50" x2="21.4" y2="66.5" stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <line x1="50" y1="50" x2="21.4" y2="33.5" stroke="rgba(34,211,238,0.32)" stroke-width="0.28" stroke-dasharray="0.8 0.8"/>
+            <!-- Linhas do núcleo ao anel externo (9) -->
+            <line x1="50" y1="50" x2="73"   y2="10.2" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="93.2" y2="34.3" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="93.2" y2="65.7" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="73"   y2="89.8" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="42"   y2="95.3" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="15"   y2="79.6" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="4"    y2="50"   stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="15"   y2="20.4" stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+            <line x1="50" y1="50" x2="42"   y2="4.7"  stroke="rgba(99,102,241,0.22)" stroke-width="0.22" stroke-dasharray="0.5 1.0"/>
+          </svg>
+
+          <!-- Núcleo -->
+          <div class="nucleus"><span>Necessidade<br/>corporativa</span></div>
+
+          <!-- Anel interno — 6 protagonistas (com logo) -->
+          <div class="satellite sat-1">
+            <img src="recursos/logos/chatgpt.png" alt="ChatGPT">
+            <div class="sat-label">ChatGPT</div>
+            <div class="sat-role">Dia a dia</div>
+          </div>
+          <div class="satellite sat-2">
+            <img src="recursos/logos/claude-symbol.png" alt="Claude">
+            <div class="sat-label">Claude</div>
+            <div class="sat-role">Análise</div>
+          </div>
+          <div class="satellite sat-3 sat-flip">
+            <img src="recursos/logos/gemini.png" alt="Gemini">
+            <div class="sat-label">Gemini</div>
+            <div class="sat-role">Google + busca</div>
+          </div>
+          <div class="satellite sat-4 sat-flip">
+            <img src="recursos/logos/notebooklm.png" alt="NotebookLM">
+            <div class="sat-label">NotebookLM</div>
+            <div class="sat-role">Acervo</div>
+          </div>
+          <div class="satellite sat-5 sat-flip">
+            <img src="recursos/logos/manus.png" alt="Manus">
+            <div class="sat-label">Manus</div>
+            <div class="sat-role">Autônomo</div>
+          </div>
+          <div class="satellite sat-6">
+            <img src="recursos/logos/lovable.svg" alt="Lovable">
+            <div class="sat-label">Lovable</div>
+            <div class="sat-role">App no-code</div>
+          </div>
+
+          <!-- Anel externo — 9 menções (só texto) -->
+          <div class="mention men-1">
+            <div class="mention-name">Perplexity</div>
+            <div class="mention-role">Busca+fontes</div>
+          </div>
+          <div class="mention men-2">
+            <div class="mention-name">Midjourney</div>
+            <div class="mention-role">Imagem</div>
+          </div>
+          <div class="mention men-3">
+            <div class="mention-name">Runway</div>
+            <div class="mention-role">Vídeo</div>
+          </div>
+          <div class="mention men-4">
+            <div class="mention-name">Veo 3</div>
+            <div class="mention-role">Vídeo gen</div>
+          </div>
+          <div class="mention men-5">
+            <div class="mention-name">Sora</div>
+            <div class="mention-role">Vídeo gen</div>
+          </div>
+          <div class="mention men-6">
+            <div class="mention-name">ElevenLabs</div>
+            <div class="mention-role">Voz</div>
+          </div>
+          <div class="mention men-7">
+            <div class="mention-name">N8N</div>
+            <div class="mention-role">Automação</div>
+          </div>
+          <div class="mention men-8">
+            <div class="mention-name">Claude Code</div>
+            <div class="mention-role">IA p/ IA</div>
+          </div>
+          <div class="mention men-9">
+            <div class="mention-name">Gamma</div>
+            <div class="mention-role">Decks</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — TRANSIÇÃO PARA AS DEMOS AO VIVO ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <style>
+    .browser-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(10px, 1vw, 16px);
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .browser-tab {
+      background: #f4f6f8;
+      color: #1a1a1f;
+      border-radius: 10px;
+      padding: clamp(8px, 0.8vw, 14px) clamp(10px, 1vw, 16px);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .browser-tab .tab-bar {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(10px, 0.78vw, 13px);
+      color: #4a4a55;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .browser-tab .tab-bar .dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0; }
+    .browser-tab .tab-bar .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .browser-tab .tab-logo {
+      display: flex; align-items: center; justify-content: center;
+      width: clamp(40px, 3.4vw, 54px);
+      height: clamp(40px, 3.4vw, 54px);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .browser-tab .tab-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .browser-tab .tab-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: clamp(12px, 1vw, 15px);
+      color: #1a1a1f;
+    }
+  </style>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ MÃO NA MASSA — AO VIVO</div>
+      <div class="t-eyebrow">14 · N2 · Mão na massa · 36min</div>
+    </div>
+    <h2 class="t-h1" style="margin-top:8px;">Abram os <span class="grad-text">5 consoles</span>.</h2>
+    <p class="t-sub">Vocês vão tocar as 5 ferramentas — uma por uma, comigo.</p>
+
+    <div style="display:flex; align-items:center; justify-content:center; padding:clamp(10px,1.2vw,20px) 0;">
+      <div class="browser-tabs">
+        <div class="browser-tab">
+          <div class="tab-bar"><span class="dot"></span><span class="url">chat.openai.com</span></div>
+          <div class="tab-logo"><img src="recursos/logos/chatgpt.png" alt="ChatGPT"></div>
+          <div class="tab-name">ChatGPT</div>
+        </div>
+        <div class="browser-tab">
+          <div class="tab-bar"><span class="dot"></span><span class="url">claude.ai</span></div>
+          <div class="tab-logo"><img src="recursos/logos/claude-symbol.png" alt="Claude"></div>
+          <div class="tab-name">Claude</div>
+        </div>
+        <div class="browser-tab">
+          <div class="tab-bar"><span class="dot"></span><span class="url">gemini.google.com</span></div>
+          <div class="tab-logo"><img src="recursos/logos/gemini.png" alt="Gemini"></div>
+          <div class="tab-name">Gemini</div>
+        </div>
+        <div class="browser-tab">
+          <div class="tab-bar"><span class="dot"></span><span class="url">notebooklm.google.com</span></div>
+          <div class="tab-logo"><img src="recursos/logos/notebooklm.png" alt="NotebookLM"></div>
+          <div class="tab-name">NotebookLM</div>
+        </div>
+        <div class="browser-tab">
+          <div class="tab-bar"><span class="dot"></span><span class="url">manus.im</span></div>
+          <div class="tab-logo"><img src="recursos/logos/manus.png" alt="Manus"></div>
+          <div class="tab-name">Manus</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accent" style="margin-top:auto; border-left:4px solid var(--accent);">
+      <div class="t-eyebrow" style="color:var(--accent);">AGORA:</div>
+      <p class="t-h3" style="margin-top:6px;">Peguem 1 <span class="grad-text">caso real</span> do trabalho de vocês.</p>
+      <p class="t-small" style="color:var(--text-2); margin-top:6px;">Vamos aplicar nas 5 ferramentas — cada pessoa, seu problema.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — SEGURANÇA/LGPD (N2) ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">15 · N2 · Segurança e responsabilidade · 4min</div>
+    <h2 class="t-h1">Antes de colar qualquer coisa <span class="grad-text">na IA.</span></h2>
+    <p class="t-sub">Três princípios que todo usuário precisa conhecer. A regra específica de cada caso é com a área responsável na ROCONTEC.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);margin-top:clamp(10px,1vw,18px);">
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--warning);">01 · OS DADOS VIAJAM</div>
+        <h3 class="t-h3" style="margin-top:12px;">O texto sai da rede.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Quando se cola qualquer informação em ChatGPT, Claude ou Gemini, esse conteúdo passa por servidores externos do fornecedor. Planos pessoais podem usar o conteúdo para melhorar o modelo. Planos corporativos têm garantias maiores de isolamento.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);"><b style="color:var(--accent);">Regra prática: só cola o que você mandaria em um e-mail externo.</b></p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--warning);">02 · DADO PESSOAL EXISTE</div>
+        <h3 class="t-h3" style="margin-top:12px;">LGPD não mudou com IA.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Nome, CPF, e-mail, telefone, histórico de cliente — são dados pessoais protegidos pela LGPD. A obrigação de cuidar deles é da empresa, com ou sem IA. Ferramenta nova não cria exceção à lei.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);"><b style="color:var(--accent);">Na dúvida sobre um dado específico: anonimiza antes de colar.</b></p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--warning);">03 · A EMPRESA DEFINE</div>
+        <h3 class="t-h3" style="margin-top:12px;">Regra interna vale.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Cada empresa tem política própria sobre o que é confidencial e o que pode sair para ferramentas externas. Contratos, orçamentos, dados de cliente — caso a caso. TI e jurídico da ROCONTEC são as referências oficiais.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);"><b style="color:var(--accent);">Pergunta específica de caso real: leva para TI ou jurídico.</b></p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">IA não muda a regra. Muda a escala. <span class="grad-text">Dado sensível pede o mesmo cuidado — com ou sem IA.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — 3 REGRAS PRÉ-PROMPT ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">16 · N2 · Antes de tocar · 2min</div>
+    <h2 class="t-h1">3 regras pra não fazer prompt <span class="grad-text">ruim</span>.</h2>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);margin-top:clamp(10px,1vw,18px);">
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">1</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Dê contexto.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">Quem você é. Qual o problema. Qual o objetivo.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">2</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Peça o formato.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">Lista? E-mail? Tabela? Diga como quer.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-start gap-5">
+          <div class="font-display grad-text" style="font-size:clamp(64px,6vw,96px);font-weight:800;line-height:1;flex-shrink:0;">3</div>
+          <div style="flex:1;">
+            <h3 class="t-h3">Itere.</h3>
+            <p class="t-body" style="margin-top:12px;color:var(--text-2);">A 1ª resposta não é final. Refine.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ========== SLIDE — RECAP PÓS-DEMOS ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">17 · N2 · Recap · 2min</div>
+    <h2 class="t-h1" style="margin-top:4px;">O que vocês acabaram de <span class="grad-text">tocar.</span></h2>
+    <p class="t-sub">5 copilotos. 5 propósitos diferentes.</p>
+
+    <div class="grid-5" style="flex:1; align-items:stretch; margin-top:clamp(10px,1vw,18px);">
+      <div class="card" style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(40px,3.4vw,52px); height:clamp(40px,3.4vw,52px); border-radius:12px;"><img src="recursos/logos/chatgpt.png" alt="ChatGPT"></div>
+        <h3 class="t-h3">ChatGPT</h3>
+        <p class="t-small" style="color:var(--text-2); margin-top:auto;">Seu canivete suíço do dia a dia.</p>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(40px,3.4vw,52px); height:clamp(40px,3.4vw,52px); border-radius:12px;"><img src="recursos/logos/claude-symbol.png" alt="Claude"></div>
+        <h3 class="t-h3">Claude</h3>
+        <p class="t-small" style="color:var(--text-2); margin-top:auto;">Análise profunda. Contratos. Raciocínio.</p>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(40px,3.4vw,52px); height:clamp(40px,3.4vw,52px); border-radius:12px;"><img src="recursos/logos/gemini.png" alt="Gemini"></div>
+        <h3 class="t-h3">Gemini</h3>
+        <p class="t-small" style="color:var(--text-2); margin-top:auto;">Integrado ao Google. Pesquisa ao vivo.</p>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(40px,3.4vw,52px); height:clamp(40px,3.4vw,52px); border-radius:12px;"><img src="recursos/logos/notebooklm.png" alt="NotebookLM"></div>
+        <h3 class="t-h3">NotebookLM</h3>
+        <p class="t-small" style="color:var(--text-2); margin-top:auto;">Seu acervo técnico virou consultor.</p>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
+        <div class="tool-logo logo-neutral-bg" style="width:clamp(40px,3.4vw,52px); height:clamp(40px,3.4vw,52px); border-radius:12px;"><img src="recursos/logos/manus.png" alt="Manus"></div>
+        <h3 class="t-h3">Manus</h3>
+        <p class="t-small" style="color:var(--text-2); margin-top:auto;">Tarefa longa, executa sozinho.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center; margin-top:clamp(10px,1vw,16px);">
+      <p class="font-display" style="font-size:clamp(18px,1.6vw,26px); font-weight:700; margin:0;">Combinar as 5 = <span class="grad-text">multiplicador</span>. Usar 1 = atrasado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 14 — EXERCÍCIO 01 ========== -->
+<section class="slide" data-level="2">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ Mão na Massa · 5 min</div>
+      <div class="t-eyebrow">18 · N2 · Exercício 01 · 5min</div>
+    </div>
+    <h2 class="t-h2">Qual ferramenta para <span class="grad-text">cada cenário?</span></h2>
+    <p class="t-sub">Leia o cenário. Aponte sua escolha. Depois a gente compara.</p>
+
+    <div class="grid-2" style="flex:1;gap:clamp(14px,1.4vw,22px);">
+      <div class="card">
+        <div class="t-eyebrow">Cenário 1</div>
+        <p class="t-body" style="margin:10px 0;">"Analisar um contrato de 40 páginas e listar os 5 maiores riscos."</p>
+        <div class="font-mono t-small" style="color:var(--muted);">→ resposta após discutir</div>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Cenário 2</div>
+        <p class="t-body" style="margin:10px 0;">"Rascunhar e-mail difícil pro cliente explicando atraso na obra."</p>
+        <div class="font-mono t-small" style="color:var(--muted);">→ resposta após discutir</div>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Cenário 3</div>
+        <p class="t-body" style="margin:10px 0;">"Consolidar dados de pesquisa de 20 fornecedores em tabela."</p>
+        <div class="font-mono t-small" style="color:var(--muted);">→ resposta após discutir</div>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Cenário 4</div>
+        <p class="t-body" style="margin:10px 0;">"Tirar dúvida sobre norma NBR que carregamos ontem."</p>
+        <div class="font-mono t-small" style="color:var(--muted);">→ resposta após discutir</div>
+      </div>
+      <div class="card" style="grid-column: span 2;">
+        <div class="t-eyebrow">Cenário 5</div>
+        <p class="t-body" style="margin:10px 0;">"Criar fórmula complexa no Google Sheets de acompanhamento de obra."</p>
+        <div class="font-mono t-small" style="color:var(--muted);">→ resposta após discutir</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 15 — ABRE N3 ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">19 · N3 · Abertura · 50min</div>
+    <div class="level-tag">N3</div>
+    <h2 class="t-h1" style="margin-top:-20px;">Prompt ruim =<br/><span class="grad-text">resposta ruim.</span></h2>
+    <p class="t-sub" style="max-width:1100px;">O que separa "usa IA" de "IA trabalha pra você" é <b style="color:var(--text);">como</b> você fala com ela.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 16 — ANTES & DEPOIS ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">20 · N3 · Aquecimento</div>
+    <h2 class="t-h2">Antes & Depois. <span class="grad-text">Mesma IA. Resultado diferente.</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card" style="border-color:rgba(239,68,68,0.3);">
+        <div class="badge" style="background:rgba(239,68,68,0.12);color:var(--danger);border:1px solid rgba(239,68,68,0.4);margin-bottom:16px;">✗ Prompt ruim</div>
+        <p class="font-mono t-body" style="padding:18px;background:var(--surface-2);border-radius:12px;color:var(--text-2);">"me ajuda com um relatório"</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);">Sem contexto. Sem papel. Sem formato. A IA adivinha — e entrega um texto genérico que você joga fora.</p>
+      </div>
+      <div class="card accent">
+        <div class="badge badge-wow" style="margin-bottom:16px;">✓ Prompt CPAI</div>
+        <div class="flex items-center" style="flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+          <span class="cpai-chip cpai-chip-p">P · Papel</span>
+          <span class="cpai-chip cpai-chip-c">C · Contexto</span>
+          <span class="cpai-chip cpai-chip-a">A · Ação</span>
+          <span class="cpai-chip cpai-chip-i" style="opacity:0.4;">I · Iteração (vem depois)</span>
+        </div>
+        <p class="font-mono t-small" style="padding:18px;background:var(--surface-2);border-radius:12px;line-height:1.7;">"<span class="cpai-text-p" style="font-weight:600;">Você é engenheiro de planejamento.</span> <span class="cpai-text-c">Com base nos dados abaixo,</span> <span class="cpai-text-a">gere relatório executivo de 1 página com: progresso, gargalos, próximos 7 dias. Tom formal, cliente final.</span><br/><br/><span class="cpai-text-c">Dados: [cola]</span>"</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);">Contexto, papel, ação e formato. A IA entrega um relatório usável — pronto para revisão, não do zero.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 17 — CPAI (conceitual) ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">21 · N3 · Framework</div>
+    <h2 class="font-display grad-text" style="font-weight:800;font-size:clamp(140px,16vw,280px);line-height:0.9;letter-spacing:-0.05em;filter:drop-shadow(0 0 40px rgba(34,211,238,0.25));">CPAI</h2>
+
+    <div class="grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,1.4vw,24px);width:100%;max-width:1600px;">
+      <div class="card" style="text-align:center;">
+        <div class="font-display grad-text" style="font-size:clamp(56px,6vw,110px);font-weight:800;line-height:1;">C</div>
+        <div class="t-h3" style="margin-top:8px;">Contexto</div>
+        <div class="t-small" style="margin-top:8px;">Fundo situacional</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="font-display grad-text" style="font-size:clamp(56px,6vw,110px);font-weight:800;line-height:1;">P</div>
+        <div class="t-h3" style="margin-top:8px;">Papel</div>
+        <div class="t-small" style="margin-top:8px;">Quem a IA deve ser</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="font-display grad-text" style="font-size:clamp(56px,6vw,110px);font-weight:800;line-height:1;">A</div>
+        <div class="t-h3" style="margin-top:8px;">Ação</div>
+        <div class="t-small" style="margin-top:8px;">O que fazer + formato</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="font-display grad-text" style="font-size:clamp(56px,6vw,110px);font-weight:800;line-height:1;">I</div>
+        <div class="t-h3" style="margin-top:8px;">Iteração</div>
+        <div class="t-small" style="margin-top:8px;">Como refinar</div>
+      </div>
+    </div>
+
+    <p class="font-display" style="font-size:clamp(20px,1.6vw,30px);font-weight:600;margin-top:clamp(20px,3vh,40px);">
+      "Prompt bom = <span class="grad-text">IA com tua cara profissional.</span>"
+    </p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 18 — C CONTEXTO ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-6">
+      <div class="font-display grad-text" style="font-size:clamp(100px,10vw,180px);font-weight:800;line-height:1;filter:drop-shadow(0 0 30px rgba(34,211,238,0.3));">C</div>
+      <div>
+        <div class="t-eyebrow">22 · N3 · Letra 1 de 4</div>
+        <h2 class="t-h1" style="font-size:clamp(44px,5vw,84px);">Contexto.</h2>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">O que é</div>
+        <p class="t-body" style="margin-top:12px;font-size:clamp(18px,1.3vw,24px);">A informação de fundo que a IA precisa para <b>não inventar</b>. Quanto mais específico, menor a chance de alucinação.</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Exemplo ROCONTEC</div>
+        <p class="font-mono" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;font-size:clamp(13px,0.95vw,16px);line-height:1.6;">"Trabalho na ROCONTEC, construtora de SP especializada em residencial alto-padrão. Nossa obra Beyond está em fase de acabamento e o cliente quer reunião semanal de status."</p>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(34,211,238,0.3);background:linear-gradient(135deg,rgba(34,211,238,0.06),transparent);">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;"><span class="grad-text">Regra:</span> seja específico. Evite ambiguidade. "Nossa obra" é vago — "obra Beyond, acabamento" é contexto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 19 — P PAPEL ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-6">
+      <div class="font-display grad-text" style="font-size:clamp(100px,10vw,180px);font-weight:800;line-height:1;filter:drop-shadow(0 0 30px rgba(99,102,241,0.3));">P</div>
+      <div>
+        <div class="t-eyebrow">23 · N3 · Letra 2 de 4</div>
+        <h2 class="t-h1" style="font-size:clamp(44px,5vw,84px);">Papel.</h2>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">O que é</div>
+        <p class="t-body" style="margin-top:12px;font-size:clamp(18px,1.3vw,24px);">Quem a IA deve <b>fingir ser</b> para responder. Isso muda tom, profundidade e vocabulário.</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Exemplo ROCONTEC</div>
+        <p class="font-mono" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;font-size:clamp(13px,0.95vw,16px);line-height:1.6;">"Você é engenheiro de planejamento sênior com 15 anos na construção civil residencial alto-padrão. Conhece Primavera, MS Project e Power BI."</p>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(34,211,238,0.3);background:linear-gradient(135deg,rgba(34,211,238,0.06),transparent);">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;"><span class="grad-text">Regra:</span> papel claro = tom e profundidade corretos. "Você é um especialista" não serve — especifique a senioridade e a referência.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 20 — A AÇÃO ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-6">
+      <div class="font-display grad-text" style="font-size:clamp(100px,10vw,180px);font-weight:800;line-height:1;filter:drop-shadow(0 0 30px rgba(14,165,233,0.3));">A</div>
+      <div>
+        <div class="t-eyebrow">24 · N3 · Letra 3 de 4</div>
+        <h2 class="t-h1" style="font-size:clamp(44px,5vw,84px);">Ação.</h2>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">O que é</div>
+        <p class="t-body" style="margin-top:12px;font-size:clamp(18px,1.3vw,24px);">Verbo + <b>formato</b> + restrições. O "o que entregar e como entregar".</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Exemplo ROCONTEC</div>
+        <p class="font-mono" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;font-size:clamp(13px,0.95vw,16px);line-height:1.6;">"Gere um e-mail de 3 parágrafos, tom formal-cordial, evitando jargão técnico, para enviar ao cliente final comunicando atraso de 5 dias no prazo do 8º pavimento. Assuma responsabilidade, proponha plano, defina próxima reunião."</p>
+      </div>
+    </div>
+    <div class="card" style="border-color:rgba(34,211,238,0.3);background:linear-gradient(135deg,rgba(34,211,238,0.06),transparent);">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;"><span class="grad-text">Regra:</span> ação concreta + formato = output usável direto. "Faz uma análise" vira "gere tabela com 5 colunas: X, Y, Z...".</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 21 — I ITERAÇÃO ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-6">
+      <div class="font-display grad-text" style="font-size:clamp(100px,10vw,180px);font-weight:800;line-height:1;filter:drop-shadow(0 0 30px rgba(34,211,238,0.3));">I</div>
+      <div>
+        <div class="t-eyebrow">25 · N3 · Letra 4 de 4</div>
+        <h2 class="t-h1" style="font-size:clamp(44px,5vw,84px);">Iteração.</h2>
+      </div>
+    </div>
+
+    <p class="t-sub">A primeira resposta <b style="color:var(--text);">raramente</b> é a final. Você refina.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="t-eyebrow">Comando</div>
+        <p class="font-mono t-body" style="margin-top:10px;">"Mais curto, pela metade."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Comando</div>
+        <p class="font-mono t-body" style="margin-top:10px;">"Tom menos formal, mais direto."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Comando</div>
+        <p class="font-mono t-body" style="margin-top:10px;">"Refaça olhando só pelo lado do cliente."</p>
+      </div>
+      <div class="card" style="grid-column: span 3;">
+        <div class="t-eyebrow">Pedido de variação</div>
+        <p class="font-mono t-body" style="margin-top:10px;">"Me dá 3 variações e explica a diferença entre elas."</p>
+      </div>
+    </div>
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;"><span class="grad-text">Regra:</span> trate a IA como estagiário talentoso — ensina iterando, não espera leitura de mente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 21.5 — EXEMPLOS CPAI POR SETOR ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">26 · N3 · Exemplos por setor · 4min</div>
+    <h2 class="t-h2">CPAI por setor. <span class="grad-text">Na linguagem de vocês.</span></h2>
+    <p class="t-sub" style="max-width:1100px;">5 exemplos reais, estruturados em CPAI. Usem como template na segunda.</p>
+
+    <div class="flex items-center" style="flex-wrap:wrap;gap:6px;">
+      <span class="cpai-chip cpai-chip-p">P · Papel</span>
+      <span class="cpai-chip cpai-chip-c">C · Contexto</span>
+      <span class="cpai-chip cpai-chip-a">A · Ação</span>
+      <span class="cpai-chip cpai-chip-i">I · Iteração</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1vw,18px);flex:1;">
+      <div class="card" style="padding:clamp(14px,1.3vw,20px);">
+        <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Finanças</div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-p">P</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Você é CFO com 20 anos em construção civil."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-c">C</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Sou analista financeiro. Faço conciliação bancária mensal de 5 obras."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-a">A</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Liste 5 indicadores essenciais em tabela + fórmula de cada."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <span class="cpai-chip cpai-chip-i">I</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Agora priorize por impacto no caixa de curto prazo."</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:clamp(14px,1.3vw,20px);">
+        <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Planejamento</div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-p">P</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Você é engenheiro de planejamento sênior, 15 anos em alto-padrão."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-c">C</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Obra Beyond 30% atrasada no cronograma estrutural."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-a">A</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"5 riscos de cascata + 2 ações por risco, em bullets."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <span class="cpai-chip cpai-chip-i">I</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Reescreva como briefing pra diretoria, 1 página."</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:clamp(14px,1.3vw,20px);">
+        <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Gestão</div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-p">P</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Você é consultor sênior em gestão de projetos, estilo PMI."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-c">C</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Gerencio 8 obras simultâneas, 14 analistas, rodando em planilhas."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-a">A</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Resumo semanal executivo em 4 blocos: entregas, riscos, bloqueios, ajudas."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <span class="cpai-chip cpai-chip-i">I</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Adicione ranking de criticidade 1-5 por bloqueio."</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:clamp(14px,1.3vw,20px);grid-column: span 1;">
+        <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Jurídico</div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-p">P</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Você é advogado societário sênior, 20 anos em construção civil."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-c">C</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Analiso 2 contratos de fornecedor de insumo pra obra residencial."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-a">A</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Compare em tabela: cláusula, contrato A, contrato B, nosso risco."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <span class="cpai-chip cpai-chip-i">I</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Ordene do maior risco financeiro pro menor."</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:clamp(14px,1.3vw,20px);grid-column: span 2;">
+        <div class="t-eyebrow" style="color:var(--accent);margin-bottom:10px;">Orçamento</div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-p">P</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Você é especialista em suprimentos de construção, 15 anos."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-c">C</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Tenho 5 propostas de fornecedores de cimento CP-II."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <span class="cpai-chip cpai-chip-a">A</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Tabela comparativa: preço/tonelada, prazo, capacidade, prós/contras."</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start;">
+          <span class="cpai-chip cpai-chip-i">I</span>
+          <p style="font-size:13px;line-height:1.45;color:var(--text-2);flex:1;margin:0;">"Sugira ranking com justificativa técnica."</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;">Peguem o do seu setor. <span class="grad-text">Copiem como template.</span> Apostila leva 10 exemplos por área.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 22 — DEMO AO VIVO ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-demo">● Demo ao vivo</div>
+      <div class="t-eyebrow">27 · N3 · Veja na tela do facilitador</div>
+    </div>
+    <h2 class="t-h2">Prompt ruim → <span class="grad-text">CPAI aplicado.</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card" style="border-color:rgba(239,68,68,0.3);">
+        <div class="t-eyebrow" style="color:var(--danger);">v1 · Sem CPAI</div>
+        <p class="font-mono t-body" style="margin-top:14px;padding:18px;background:var(--surface-2);border-radius:10px;">"resume essa reunião"</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small">Resultado: bullet points genéricos, sem acionáveis. Você ainda precisa trabalhar em cima.</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">v2 · CPAI aplicado</div>
+        <p class="font-mono t-small" style="margin-top:14px;padding:18px;background:var(--surface-2);border-radius:10px;line-height:1.55;">
+          <b style="color:var(--accent);">C:</b> Reunião de status obra Beyond, 45min.<br/>
+          <b style="color:var(--accent);">P:</b> Você é assessora do engenheiro responsável.<br/>
+          <b style="color:var(--accent);">A:</b> Gere ata em 3 blocos: decisões, pendências (com responsável + prazo), próximos passos. Tom ABNT.<br/>
+          <b style="color:var(--accent);">I:</b> Se faltar info, me pergunte antes de inventar.
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--surface-2);border-style:dashed;text-align:center;">
+      <p class="t-small font-mono">[ tela do facilitador — demonstração ao vivo com ChatGPT/Claude ]</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 23 — ANTI-PADRÕES ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">28 · N3 · Os 5 erros que matam o prompt</div>
+    <h2 class="t-h2">Não <span style="color:var(--danger);">faça.</span></h2>
+
+    <div class="grid-2" style="flex:1;gap:clamp(14px,1.4vw,22px);">
+      <div class="card" style="border-color:rgba(239,68,68,0.25);">
+        <div class="flex items-start gap-4">
+          <div class="font-display" style="font-size:clamp(32px,3vw,56px);color:var(--danger);font-weight:800;line-height:1;">01</div>
+          <div><h3 class="t-h3">Prompt vago</h3><p class="t-small" style="margin-top:6px;">"me ajuda", "analisa isso", "o que você acha". A IA adivinha e erra.</p></div>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,0.25);">
+        <div class="flex items-start gap-4">
+          <div class="font-display" style="font-size:clamp(32px,3vw,56px);color:var(--danger);font-weight:800;line-height:1;">02</div>
+          <div><h3 class="t-h3">Sem papel definido</h3><p class="t-small" style="margin-top:6px;">Sem o P, a IA responde "como IA". Com papel, responde como profissional da área.</p></div>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,0.25);">
+        <div class="flex items-start gap-4">
+          <div class="font-display" style="font-size:clamp(32px,3vw,56px);color:var(--danger);font-weight:800;line-height:1;">03</div>
+          <div><h3 class="t-h3">Pedir opinião sem contexto</h3><p class="t-small" style="margin-top:6px;">"Esse contrato é bom?" Sem contexto, é palpite. Com contexto, é diagnóstico.</p></div>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,0.25);">
+        <div class="flex items-start gap-4">
+          <div class="font-display" style="font-size:clamp(32px,3vw,56px);color:var(--danger);font-weight:800;line-height:1;">04</div>
+          <div><h3 class="t-h3">Não informar o formato</h3><p class="t-small" style="margin-top:6px;">Bullet? Tabela? E-mail? Lista numerada? Se você não pedir, ela escolhe — mal.</p></div>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,0.25);grid-column:span 2;">
+        <div class="flex items-start gap-4">
+          <div class="font-display" style="font-size:clamp(32px,3vw,56px);color:var(--danger);font-weight:800;line-height:1;">05</div>
+          <div><h3 class="t-h3">Aceitar a primeira resposta sempre</h3><p class="t-small" style="margin-top:6px;">O I do CPAI existe por isso. A primeira resposta é um rascunho — itere até ficar bom.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 24 — EXERCÍCIO 02 ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ Mão na Massa · 15 min</div>
+      <div class="t-eyebrow">29 · N3 · Exercício 02 · trios</div>
+    </div>
+    <h2 class="t-h2">Reescreva 3 prompts <span class="grad-text">com CPAI.</span></h2>
+    <p class="t-sub">Cada trio pega um. 10 min para construir. 5 min para apresentar e o facilitador comentar.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="t-eyebrow">Trio A</div>
+        <p class="font-mono t-body" style="margin-top:14px;padding:16px;background:var(--surface-2);border-radius:10px;">"Faz uma ata dessa reunião."</p>
+        <div class="sep" style="margin:16px 0;"></div>
+        <p class="t-small">Pense: qual reunião? quem é o público da ata? formato? tom? o que é <b>decisão</b> vs. <b>discussão</b>?</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Trio B</div>
+        <p class="font-mono t-body" style="margin-top:14px;padding:16px;background:var(--surface-2);border-radius:10px;">"Analisa esse contrato."</p>
+        <div class="sep" style="margin:16px 0;"></div>
+        <p class="t-small">Pense: foco em risco? cláusulas leoninas? prazos? valores? comparar com quê?</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Trio C</div>
+        <p class="font-mono t-body" style="margin-top:14px;padding:16px;background:var(--surface-2);border-radius:10px;">"Monta planilha de fornecedores."</p>
+        <div class="sep" style="margin:16px 0;"></div>
+        <p class="t-small">Pense: quais campos? qual obra? ordenar como? dados brutos vem de onde?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — CHAIN OF THOUGHT (N3) ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="cpai-chip cpai-chip-c">+1 NO CPAI</div>
+      <div class="t-eyebrow">30 · N3 · Turbina 1 · 3min</div>
+    </div>
+    <h2 class="t-h1">Turbina 1 · <span class="grad-text">Pensa comigo.</span></h2>
+    <p class="t-sub">A IA raciocina passo a passo antes de responder.</p>
+
+    <div class="card accent" style="padding:clamp(22px,2.4vw,40px);">
+      <p class="font-mono" style="font-size:clamp(16px,1.3vw,24px);line-height:1.55;color:var(--text);margin:0;">"Antes de responder, liste os fatores que você considera. Pondere cada um. Só então me dê a conclusão."</p>
+    </div>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(16px,1.6vw,28px);">
+      <div class="card">
+        <div class="t-eyebrow">QUANDO USAR</div>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Análise de contrato, comparativo de propostas, diagnóstico de gargalo.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">GANHO</div>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Respostas 3× mais cuidadosas. Menos alucinação.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">Cola no fim do CPAI. <span class="grad-text">Eleva qualquer prompt.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — AUTO-CRÍTICA (N3) ========== -->
+<section class="slide" data-level="3">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="cpai-chip cpai-chip-i">+1 NO CPAI</div>
+      <div class="t-eyebrow">31 · N3 · Turbina 2 · 3min</div>
+    </div>
+    <h2 class="t-h1">Turbina 2 · <span class="grad-text">Auto-crítica.</span></h2>
+    <p class="t-sub">A IA revisa a própria resposta antes de entregar.</p>
+
+    <div class="card accent" style="padding:clamp(22px,2.4vw,40px);">
+      <p class="font-mono" style="font-size:clamp(16px,1.3vw,24px);line-height:1.55;color:var(--text);margin:0;">"Avalie sua resposta em 3 critérios: clareza / aderência ao contexto / ação prática. Se faltou algum, reescreva."</p>
+    </div>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(16px,1.6vw,28px);">
+      <div class="card">
+        <div class="t-eyebrow">QUANDO USAR</div>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">E-mail difícil, apresentação executiva, relatório pra diretoria.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">GANHO</div>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Reduz 70% da iteração manual. A IA itera por você.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">Combinado com Pensa Comigo = <span class="grad-text">prompt de gente madura.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 25 — ABRE N4 ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">32 · N4 · Abertura · 60min</div>
+    <div class="level-tag">N4</div>
+    <h2 class="t-h1" style="margin-top:-20px;">Agora, na<br/><span class="grad-text">sua rotina.</span></h2>
+    <p class="t-sub" style="max-width:1100px;">5 rotinas que <b style="color:var(--text);">64% da sala</b> quer resolver. Para cada uma: template pronto, exemplo demonstrado e o modelo certo para o trabalho.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 26 — ROTINA 1 RELATÓRIOS ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="font-display grad-text" style="font-size:clamp(56px,5vw,96px);font-weight:800;line-height:1;">01</div>
+      <div>
+        <div class="t-eyebrow">33 · N4 · Rotina 1 de 5</div>
+        <h2 class="t-h2" style="font-size:clamp(32px,3vw,56px);">Relatórios</h2>
+      </div>
+      <div class="ml-auto card accent" style="padding:12px 20px;">
+        <div class="font-mono t-small" style="color:var(--accent);">9 de 14 pessoas</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Template CPAI pronto</div>
+        <p class="font-mono t-small" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;line-height:1.6;">
+          <b style="color:var(--accent);">C:</b> Relatório semanal da obra [X], fase [Y], cliente [Z].<br/>
+          <b style="color:var(--accent);">P:</b> Engenheiro responsável sênior.<br/>
+          <b style="color:var(--accent);">A:</b> Gere relatório executivo de 1 página com: progresso (% + marcos), gargalos (3 principais), próximos 7 dias. Tom formal-cordial.<br/>
+          <b style="color:var(--accent);">I:</b> Dados brutos abaixo ↓<br/><br/>
+          [colar dados]
+        </p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Modelo recomendado · Claude</div>
+        <p class="t-body" style="margin-top:12px;">Para relatório com dado numérico e raciocínio longo, <b>Claude</b> entrega resultado superior. Janela de 200 mil tokens (~500 páginas) — cabe planilha inteira, diário de obra e histórico junto no mesmo prompt.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small"><b style="color:var(--text);">Fluxo:</b> cole dados brutos (bullets, copy-paste de planilha). Peça primeiro a estrutura. Depois peça: <i>"aponte 3 inconsistências nos dados que recebeu"</i>. Iteração antes do texto final.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 27 — ROTINA 2 PLANILHAS ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="font-display grad-text" style="font-size:clamp(56px,5vw,96px);font-weight:800;line-height:1;">02</div>
+      <div>
+        <div class="t-eyebrow">34 · N4 · Rotina 2 de 5</div>
+        <h2 class="t-h2" style="font-size:clamp(32px,3vw,56px);">Planilhas & conciliações</h2>
+      </div>
+      <div class="ml-auto card accent" style="padding:12px 20px;">
+        <div class="font-mono t-small" style="color:var(--accent);">7 de 14 pessoas</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Template CPAI pronto</div>
+        <p class="font-mono t-small" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;line-height:1.6;">
+          <b style="color:var(--accent);">C:</b> Google Sheets com medições por frente de serviço. Preciso consolidar por fornecedor e comparar orçado vs. realizado.<br/>
+          <b style="color:var(--accent);">P:</b> Analista de custos de construção civil.<br/>
+          <b style="color:var(--accent);">A:</b> Me dê a fórmula exata (copy-paste) para QUERY ou SUMIFS, e explique em 2 linhas por que escolheu. Aponte 2 erros que podem acontecer.<br/>
+          <b style="color:var(--accent);">I:</b> Estrutura da planilha: [cola 1ª linha]
+        </p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Modelo recomendado · ChatGPT ou Claude</div>
+        <p class="t-body" style="margin-top:12px;">Cole a <b>primeira linha</b> da planilha (cabeçalhos) + 2-3 linhas de exemplo. A IA devolve a fórmula pronta para colar na célula.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small"><b style="color:var(--text);">Quando a fórmula não funcionar:</b> cole o erro do Sheets de volta no mesmo chat. A correção vem em um round. Nunca desista na primeira tentativa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 28 — ROTINA 3 E-MAILS ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="font-display grad-text" style="font-size:clamp(56px,5vw,96px);font-weight:800;line-height:1;">03</div>
+      <div>
+        <div class="t-eyebrow">35 · N4 · Rotina 3 de 5</div>
+        <h2 class="t-h2" style="font-size:clamp(32px,3vw,56px);">E-mails técnicos</h2>
+      </div>
+      <div class="ml-auto card accent" style="padding:12px 20px;">
+        <div class="font-mono t-small" style="color:var(--accent);">Willian · Amanda · Giovanna</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Template CPAI pronto</div>
+        <p class="font-mono t-small" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;line-height:1.6;">
+          <b style="color:var(--accent);">C:</b> Cliente final reclamou de atraso de 5 dias. Responsabilidade é nossa (fornecedor de esquadria falhou). Relação é longa, vale muito.<br/>
+          <b style="color:var(--accent);">P:</b> Gerente de contrato sênior, relacionamento.<br/>
+          <b style="color:var(--accent);">A:</b> E-mail de 3 parágrafos: reconhecer + explicar sem justificar + propor plano concreto de recuperação (datas). Tom firme, não defensivo.<br/>
+          <b style="color:var(--accent);">I:</b> Me dê 3 versões: formal / formal-cordial / próximo. Aponte diferenças.
+        </p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Dica de ouro</div>
+        <p class="t-body" style="margin-top:12px;">Sempre peça <b>2-3 variações de tom</b>. Escolha uma, ajuste manualmente os detalhes que só você sabe (nome da pessoa, piada interna, histórico).</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small">A IA nunca deve enviar sozinha um e-mail emocional. Ela rascunha. Você assina.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 29 — ROTINA 4 ATAS ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="font-display grad-text" style="font-size:clamp(56px,5vw,96px);font-weight:800;line-height:1;">04</div>
+      <div>
+        <div class="t-eyebrow">36 · N4 · Rotina 4 de 5</div>
+        <h2 class="t-h2" style="font-size:clamp(32px,3vw,56px);">Atas de reunião</h2>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Template CPAI pronto</div>
+        <p class="font-mono t-small" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;line-height:1.6;">
+          <b style="color:var(--accent);">C:</b> Transcrição de reunião semanal de obra, 45 min, 6 participantes.<br/>
+          <b style="color:var(--accent);">P:</b> Secretária executiva experiente em obras.<br/>
+          <b style="color:var(--accent);">A:</b> Ata em 3 blocos: (1) Decisões tomadas, (2) Pendências — com responsável e prazo, (3) Pontos discutidos sem conclusão. Nada de "bate-papo". Tom ABNT.<br/>
+          <b style="color:var(--accent);">I:</b> Se faltar responsável em alguma tarefa, marque [?] — não invente.<br/><br/>
+          Transcrição: [cola]
+        </p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Fluxo completo</div>
+        <p class="t-body" style="margin-top:12px;">1. <b>Transcreva</b> com Whisper / Teams / Meet (automático).<br/>2. <b>Cole</b> no ChatGPT ou Claude com o template acima.<br/>3. <b>Confira</b> pendências — IA pode pular uma.<br/>4. <b>Envie</b>.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small font-mono" style="color:var(--accent);">Tempo estimado: 45 min de reunião → 3 min de ata pronta.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 30 — ROTINA 5 CONTRATOS ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="font-display grad-text" style="font-size:clamp(56px,5vw,96px);font-weight:800;line-height:1;">05</div>
+      <div>
+        <div class="t-eyebrow">37 · N4 · Rotina 5 de 5</div>
+        <h2 class="t-h2" style="font-size:clamp(32px,3vw,56px);">Contratos & minutas</h2>
+      </div>
+      <div class="ml-auto card accent" style="padding:12px 20px;">
+        <div class="font-mono t-small" style="color:var(--accent);">Heloísa · Caio · Gabriel</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Template CPAI pronto</div>
+        <p class="font-mono t-small" style="margin-top:12px;padding:16px;background:var(--surface-2);border-radius:10px;line-height:1.6;">
+          <b style="color:var(--accent);">C:</b> Tenho 2 minutas: a nossa padrão (anexo 1) e a proposta do fornecedor (anexo 2). Obra de fachada ventilada.<br/>
+          <b style="color:var(--accent);">P:</b> Advogado sênior em contratos de construção.<br/>
+          <b style="color:var(--accent);">A:</b> Tabela comparativa: cláusula / nossa / fornecedor / risco se aceitarmos a versão deles / sugestão de redação. Ordene por severidade do risco.<br/>
+          <b style="color:var(--accent);">I:</b> Foque no top 10 mais críticos. Destaque qualquer cláusula leonina.
+        </p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Dica de ouro</div>
+        <p class="t-body" style="margin-top:12px;"><b style="color:var(--accent);">Claude é imbatível aqui.</b> Context window gigante, senso crítico afiado, raciocínio por cláusula em vez de bullet raso.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small">Sempre peça: "o que você NÃO conseguiu avaliar com o que mandei?" — honestidade sobre lacunas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 31 — BIBLIOTECA POR SETOR ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">38 · N4 · Biblioteca de prompts</div>
+    <h2 class="t-h2">Seu setor <span class="grad-text">tem prompt pronto.</span></h2>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.2vw,20px);flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Planejamento / Custos</div>
+        <p class="t-small" style="margin-top:10px;">"Analise desvio orçado × realizado, aponte top 5 causas."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Jurídico</div>
+        <p class="t-small" style="margin-top:10px;">"Extraia cláusulas de garantia e prazos deste contrato."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Qualidade</div>
+        <p class="t-small" style="margin-top:10px;">"Gere checklist de inspeção baseado na NBR [X]."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">RH / Talentos</div>
+        <p class="t-small" style="margin-top:10px;">"Reescreva JD de engenheiro residente atraindo sênior."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Suprimentos</div>
+        <p class="t-small" style="margin-top:10px;">"Compare 3 cotações e aponte a melhor custo-benefício."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Obra</div>
+        <p class="t-small" style="margin-top:10px;">"Resuma diário de obra em relatório executivo diário."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Administrativo</div>
+        <p class="t-small" style="margin-top:10px;">"Transforme esta nota fiscal em lançamento padrão."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Assistência Técnica</div>
+        <p class="t-small" style="margin-top:10px;">"Classifique este chamado em categoria, urgência e ação."</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Orçamentos</div>
+        <p class="t-small" style="margin-top:10px;">"Monte planilha de composição unitária para serviço [X]."</p>
+      </div>
+    </div>
+
+    <p class="t-small font-mono" style="text-align:center;color:var(--muted);">Apostila traz a biblioteca completa — com variações por nível de senioridade.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE — O QUE É .MD (N4 · conceito) ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">39 · N4 · Conceito · 2min</div>
+    <h2 class="t-h1">O que é <span class="grad-text">.md</span>?</h2>
+    <p class="t-sub">Markdown — um formato de texto simples que a IA lê melhor que qualquer outro.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);margin-top:clamp(10px,1vw,18px);">
+      <div class="card">
+        <div class="t-eyebrow">01 · O QUE É</div>
+        <h3 class="t-h3" style="margin-top:12px;">Texto simples com estrutura.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Formato de escrita que usa símbolos básicos para dar estrutura: <b style="color:var(--text);">#</b> título, <b style="color:var(--text);">**</b>negrito<b style="color:var(--text);">**</b>, <b style="color:var(--text);">-</b> bullet.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);">Abre em qualquer editor: Word, Bloco de notas, Notion, Google Docs.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">02 · PRA QUE SERVE</div>
+        <h3 class="t-h3" style="margin-top:12px;">O formato nativo da IA.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">LLMs foram treinados em bilhões de documentos em markdown — GitHub, Wikipedia, documentação técnica.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);">Escrever em .md é falar a língua nativa da IA: ela entende estrutura, seções e hierarquia.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">03 · ONDE APARECE</div>
+        <h3 class="t-h3" style="margin-top:12px;">Em tudo que envolve IA.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">ChatGPT e Claude <b style="color:var(--text);">respondem</b> em markdown. Documentação de software usa. READMEs no GitHub. Notion e Obsidian.</p>
+        <div class="sep" style="margin:14px 0;"></div>
+        <p class="t-small" style="color:var(--text-2);">Agora também: briefings corporativos e bases de conhecimento de IA.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">É o idioma comum entre <span class="grad-text">você, a IA e a estrutura</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — .MD COMO MÉTODO (N4) ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">40 · N4 · Método · 3min</div>
+    <h2 class="t-h1">A IA escreve o <span class="grad-text">.md pra você</span>.</h2>
+    <p class="t-sub">Você dá contexto e direção. Ela estrutura o arquivo. Escrever markdown é obrigação dela — não sua.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);margin-top:clamp(10px,1vw,18px);">
+      <div class="card">
+        <div class="t-eyebrow">01 · O QUE PEDIR</div>
+        <h3 class="t-h3" style="margin-top:12px;">Fale tudo em texto solto.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Conta sobre o projeto, obra, cliente ou processo — sem preocupação com formato. Depois peça: <i style="color:var(--accent);">"Transforme isso num documento .md estruturado com título, seções e bullets."</i></p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">02 · ONDE USAR O .MD</div>
+        <h3 class="t-h3" style="margin-top:12px;">Um arquivo, três canais.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Anexa no <b style="color:var(--text);">Project do Claude</b>, no <b style="color:var(--text);">knowledge base de um GPT</b>, ou sobe no <b style="color:var(--text);">NotebookLM</b>. Mesmo conteúdo, contexto persistente.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">03 · MANTER VIVO</div>
+        <h3 class="t-h3" style="margin-top:12px;">Evolui com o projeto.</h3>
+        <p class="t-body" style="margin-top:14px;color:var(--text-2);">Cada atualização, você pede à IA: <i style="color:var(--accent);">"Atualize o .md incluindo isso."</i> Ela lê, reorganiza, entrega novo. Você nunca toca em sintaxe.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">A IA é capaz de criar <span class="grad-text">tudo</span>. Sua função: dar direção.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — DEMO IA GERANDO .MD (N4) ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-demo">● Demo ao vivo</div>
+      <div class="t-eyebrow">41 · N4 · IA escrevendo .md · 3min</div>
+    </div>
+    <h2 class="t-h2">Na prática: <span class="grad-text">contexto solto → .md estruturado.</span></h2>
+
+    <div class="card" style="flex:1;display:flex;flex-direction:column;gap:18px;">
+      <div class="t-eyebrow">Passo a passo</div>
+      <div class="grid-3" style="gap:14px;">
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">1.</div>
+          <h3 class="t-h3" style="margin-top:8px;">Texto cru</h3>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">2.</div>
+          <h3 class="t-h3" style="margin-top:8px;">Prompt</h3>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">3.</div>
+          <h3 class="t-h3" style="margin-top:8px;">.md entregue</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;"><span class="grad-text">Exercício 03</span> — cada um vai fazer o próprio briefing .md com a IA.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 32 — CASE AO VIVO ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-demo">● Demo ao vivo</div>
+      <div class="t-eyebrow">42 · N4 · Caso real · Gemini + Sheets</div>
+    </div>
+    <h2 class="t-h2">Planilha real da <span class="grad-text">ROCONTEC</span> no Gemini.</h2>
+    <p class="t-sub">O facilitador abre uma planilha e, em tempo real, pede ao Gemini para gerar fórmula, análise e gráfico.</p>
+
+    <div class="card" style="flex:1;display:flex;flex-direction:column;gap:18px;">
+      <div class="t-eyebrow">Roteiro da demo</div>
+      <div class="grid-3" style="gap:14px;">
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">1.</div>
+          <p class="t-small" style="margin-top:8px;">Abrir planilha de medição real (anonimizada).</p>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">2.</div>
+          <p class="t-small" style="margin-top:8px;">Pedir fórmula de consolidação e análise de desvio.</p>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="font-display grad-text" style="font-size:2em;font-weight:800;">3.</div>
+          <p class="t-small" style="margin-top:8px;">Pedir gráfico e insights para reunião de cliente.</p>
+        </div>
+      </div>
+      <div style="margin-top:auto;padding:22px;background:var(--surface-2);border-radius:12px;border:1px dashed var(--border);text-align:center;">
+        <p class="t-small font-mono">[ tela do facilitador — Gemini operando dentro do Google Sheets ]</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 33 — EXERCÍCIO 03 ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ Mão na Massa · 15 min</div>
+      <div class="t-eyebrow">43 · N4 · Exercício 03 · individual</div>
+    </div>
+    <h2 class="t-h2">Gere um relatório <span class="grad-text">com SEUS dados.</span></h2>
+    <p class="t-sub">Abra algo que você precisa entregar <b style="color:var(--text);">esta semana</b>. Não teoria. Trabalho real.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="font-display grad-text" style="font-size:clamp(32px,3vw,56px);font-weight:800;line-height:1;">01</div>
+        <h3 class="t-h3" style="margin-top:8px;">Abra o material</h3>
+        <p class="t-small" style="margin-top:8px;">Planilha, doc, e-mail pendente, relatório que ainda não começou. Qualquer coisa real.</p>
+      </div>
+      <div class="card">
+        <div class="font-display grad-text" style="font-size:clamp(32px,3vw,56px);font-weight:800;line-height:1;">02</div>
+        <h3 class="t-h3" style="margin-top:8px;">Aplique CPAI</h3>
+        <p class="t-small" style="margin-top:8px;">Contexto, Papel, Ação, Iteração. Use o template da rotina que casa melhor.</p>
+      </div>
+      <div class="card">
+        <div class="font-display grad-text" style="font-size:clamp(32px,3vw,56px);font-weight:800;line-height:1;">03</div>
+        <h3 class="t-h3" style="margin-top:8px;">Chegue em output usável</h3>
+        <p class="t-small" style="margin-top:8px;">Entregável que precisa só de revisão, não de reescrita. 10 min é o alvo.</p>
+      </div>
+    </div>
+
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(16px,1.2vw,22px);font-weight:600;">Depois: <span class="grad-text">3 voluntários compartilham</span> o output + tempo gasto + o que a IA errou.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 34 — EXERCÍCIO 04 ========== -->
+<section class="slide" data-level="4">
+  <div class="orbs"><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ Mão na Massa · 10 min</div>
+      <div class="t-eyebrow">44 · N4 · Exercício 04 · individual</div>
+    </div>
+    <h2 class="t-h2">O e-mail técnico <span class="grad-text">difícil.</span></h2>
+    <p class="t-sub">Aquele e-mail que você vem <b style="color:var(--text);">adiando</b> há dias. É ele.</p>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Instruções</div>
+        <ol class="t-body" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;list-style:none;padding:0;">
+          <li><b style="color:var(--accent);">1.</b> Pense num e-mail que você adiaria — atraso, cobrança, feedback duro.</li>
+          <li><b style="color:var(--accent);">2.</b> Construa o prompt com CPAI.</li>
+          <li><b style="color:var(--accent);">3.</b> Peça 3 variações de tom: formal / cordial / próximo.</li>
+          <li><b style="color:var(--accent);">4.</b> Escolha a melhor. Faça 1 ajuste manual. Compartilhe no chat.</li>
+        </ol>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Por que esse exercício</div>
+        <p class="t-body" style="margin-top:14px;">E-mail difícil consome energia emocional desproporcional. <b style="color:var(--text);">Quando você terceiriza o rascunho</b>, sobra energia para decidir o que de fato precisa dizer.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small font-mono" style="color:var(--accent);">Ganho médio: 20 min / e-mail difícil · 3 por semana = 1h/semana recuperada.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 35 — ABRE N5 ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">45 · N5 · Abertura · 75min</div>
+    <div class="level-tag">N5</div>
+    <h2 class="t-h1" style="margin-top:-20px;">Agora a IA<br/><span class="grad-text">trabalha por você.</span></h2>
+    <p class="t-sub" style="max-width:1100px;">Tudo que você aprendeu vira input. <b style="color:var(--text);">Ela faz sozinha, 24/7.</b></p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 36 — SALTO COPILOTO → PILOTO ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">46 · N5 · A ponte entre os dois mundos</div>
+    <h2 class="t-h2">De apertar botão<br/>→ <span class="grad-text">pra nem precisar estar lá.</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="pane pane-a">
+        <div class="t-eyebrow" style="color:var(--accent);">Copiloto</div>
+        <h3 class="t-h3">Você pede → ela responde → você usa</h3>
+        <div class="flex items-center gap-3 font-mono t-small" style="margin-top:auto;padding:14px;background:var(--surface-2);border-radius:10px;">
+          <span>Você</span><span style="color:var(--accent);">→</span><span>IA</span><span style="color:var(--accent);">→</span><span>Resultado</span>
+        </div>
+        <p class="t-small">Ex.: "escrever e-mail de cobrança" — você abre, cola, edita, envia.</p>
+      </div>
+      <div class="pane pane-b">
+        <div class="t-eyebrow" style="color:#A5B4FC;">Piloto Automático</div>
+        <h3 class="t-h3">Você configura 1 vez → ela roda sem você → resultado chega pronto</h3>
+        <div class="flex items-center gap-2 font-mono t-small flex-wrap" style="margin-top:auto;padding:14px;background:var(--surface-2);border-radius:10px;">
+          <span>Sistema detecta cliente atrasado</span><span style="color:#A5B4FC;">→</span><span>IA redige com CPAI</span><span style="color:#A5B4FC;">→</span><span>Envia</span><span style="color:#A5B4FC;">→</span><span>Loga</span>
+        </div>
+        <p class="t-small">Ex.: você configurou em 30 min. Agora envia 50 e-mails/mês sem você ler nenhum.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 37 — GPTs ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">47 · N5 · Peça 1 de 3 · Piloto Automático</div>
+    <h2 class="t-h1" style="font-size:clamp(48px,5vw,92px);">GPTs — <span class="grad-text">seu copiloto treinado.</span></h2>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="t-eyebrow">O que é</div>
+        <p class="t-body" style="margin-top:12px;">Um <b>ChatGPT pré-configurado</b> com Contexto + Papel + base de conhecimento SEU. Você abre e já está no ponto.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Vantagem</div>
+        <p class="t-body" style="margin-top:12px;">Não precisa escrever CPAI toda vez. Ele <b>já sabe</b> quem é, o que faz, com que tom, com quais referências.</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Para ROCONTEC</div>
+        <p class="t-body" style="margin-top:12px;">GPT "<b>Redator de E-mail Técnico ROCONTEC</b>": sabe o tom da empresa, assina com seu nome, antecipa objeções comuns.</p>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--surface-2);">
+      <div class="grid-5" style="gap:14px;">
+        <div style="text-align:center;"><div class="font-display grad-text" style="font-size:2.4em;font-weight:800;">1.</div><div class="t-small" style="margin-top:6px;">Nome</div></div>
+        <div style="text-align:center;"><div class="font-display grad-text" style="font-size:2.4em;font-weight:800;">2.</div><div class="t-small" style="margin-top:6px;">Instruções (CPAI fixo)</div></div>
+        <div style="text-align:center;"><div class="font-display grad-text" style="font-size:2.4em;font-weight:800;">3.</div><div class="t-small" style="margin-top:6px;">Arquivos de conhecimento</div></div>
+        <div style="text-align:center;"><div class="font-display grad-text" style="font-size:2.4em;font-weight:800;">4.</div><div class="t-small" style="margin-top:6px;">Capacidades (web, código)</div></div>
+        <div style="text-align:center;"><div class="font-display grad-text" style="font-size:2.4em;font-weight:800;">5.</div><div class="t-small" style="margin-top:6px;">Teste e publique</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 38 — DEMO GPT ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-demo">● Demo ao vivo</div>
+      <div class="t-eyebrow">48 · N5 · Demo GPT · 3min ao vivo</div>
+    </div>
+    <h2 class="t-h2">Criando o GPT <span class="grad-text">"Relatório Semanal Obra"</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Configuração</div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px;background:var(--surface-2);border-radius:10px;"><b style="color:var(--accent);">Nome:</b> Relatório Semanal Obra ROCONTEC</div>
+          <div style="padding:12px;background:var(--surface-2);border-radius:10px;"><b style="color:var(--accent);">Papel:</b> Engenheiro responsável sênior, ROCONTEC</div>
+          <div style="padding:12px;background:var(--surface-2);border-radius:10px;"><b style="color:var(--accent);">Conhecimento:</b> 3 relatórios-modelo da empresa (anexados)</div>
+          <div style="padding:12px;background:var(--surface-2);border-radius:10px;"><b style="color:var(--accent);">Formato padrão:</b> 1 página · seções fixas · tom formal-cordial</div>
+        </div>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Uso depois de pronto</div>
+        <p class="t-body" style="margin-top:12px;">Você abre o GPT. Cola dados brutos da semana. Ele devolve o relatório no padrão. Você revisa 2 minutos. Entrega.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="font-mono t-small" style="color:var(--accent);">De 45 min → 5 min. Toda semana.</p>
+      </div>
+    </div>
+
+    <div style="padding:20px;background:var(--surface-2);border-radius:12px;border:1px dashed var(--border);text-align:center;">
+      <p class="t-small font-mono">[ tela do facilitador — criação ao vivo dentro do ChatGPT ]</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 39 — N8N O QUE É ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">49 · N5 · Peça 2 de 3 · Piloto Automático</div>
+    <h2 class="t-h1" style="font-size:clamp(48px,5vw,92px);">N8N — <span class="grad-text">o chassi dos agentes.</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">O que é</div>
+        <p class="t-body" style="margin-top:12px;">Plataforma visual onde você <b>desenha como dados e ações fluem</b> entre sistemas. É tipo Zapier/Make — só que open-source e muito mais poderoso.</p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small font-mono" style="color:var(--accent);">Analogia: LEGO para automação.</p>
+      </div>
+      <div class="card" style="background:var(--surface-2);">
+        <div class="t-eyebrow" style="text-align:center;margin-bottom:16px;">Um workflow N8N simples</div>
+        <div class="n8n-canvas">
+          <div class="n8n-node"><div class="ntitle">TRIGGER</div><div class="ndesc">Novo e-mail</div></div>
+          <div class="n8n-arrow">→</div>
+          <div class="n8n-node"><div class="ntitle">IA</div><div class="ndesc">Resumir</div></div>
+          <div class="n8n-arrow">→</div>
+          <div class="n8n-node"><div class="ntitle">AÇÃO</div><div class="ndesc">Salvar + notificar</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 40 — N8N INTEGRAÇÕES ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">50 · N5 · +500 integrações nativas</div>
+    <h2 class="t-h2">Se tem API, <span class="grad-text">o N8N conversa.</span></h2>
+
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(10px,1vw,16px);flex:1;align-content:center;">
+      <div class="logo-cell logo-cell-img" title="Gmail"><img src="recursos/logos/gmail.png" alt="Gmail"></div>
+      <div class="logo-cell logo-cell-img" title="WhatsApp"><img src="recursos/logos/whatsapp.svg" alt="WhatsApp"></div>
+      <div class="logo-cell logo-cell-img" title="Google Sheets"><img src="recursos/logos/google-sheets.png" alt="Google Sheets"></div>
+      <div class="logo-cell logo-cell-img" title="Google Drive"><img src="recursos/logos/Google_Drive_logo.png" alt="Google Drive"></div>
+      <div class="logo-cell logo-cell-img" title="Slack"><img src="recursos/logos/slack.png" alt="Slack"></div>
+      <div class="logo-cell logo-cell-img" title="Notion"><img src="recursos/logos/notion.png" alt="Notion"></div>
+      <div class="logo-cell logo-cell-img" title="Supabase"><img src="recursos/logos/supabase.png" alt="Supabase"></div>
+      <div class="logo-cell logo-cell-img" title="OpenAI"><img src="recursos/logos/chatgpt.png" alt="OpenAI"></div>
+      <div class="logo-cell logo-cell-img" title="Claude"><img src="recursos/logos/claude-symbol.png" alt="Claude"></div>
+      <div class="logo-cell logo-cell-img" title="Telegram"><img src="recursos/logos/telegram.webp" alt="Telegram"></div>
+      <div class="logo-cell logo-cell-img" title="Airtable"><img src="recursos/logos/airtable.png" alt="Airtable"></div>
+      <div class="logo-cell logo-cell-img" title="HubSpot"><img src="recursos/logos/hubspot.jpg" alt="HubSpot"></div>
+      <div class="logo-cell logo-cell-img" title="Pipedrive"><img src="recursos/logos/pipedrive.png" alt="Pipedrive"></div>
+      <div class="logo-cell logo-cell-img" title="RD Station"><img src="recursos/logos/rd-station.svg" alt="RD Station"></div>
+      <div class="logo-cell logo-cell-img" title="Meta Ads"><img src="recursos/logos/meta.png" alt="Meta Ads"></div>
+      <div class="logo-cell logo-cell-img" title="Google Ads"><img src="recursos/logos/google-ads.png" alt="Google Ads"></div>
+      <div class="logo-cell logo-cell-img" title="Stripe"><img src="recursos/logos/stripe.png" alt="Stripe"></div>
+      <div class="logo-cell logo-cell-img" title="Asaas"><img src="recursos/logos/asaas.png" alt="Asaas"></div>
+      <div class="logo-cell logo-cell-img" title="Trello"><img src="recursos/logos/trello.png" alt="Trello"></div>
+      <div class="logo-cell logo-cell-img" title="ClickUp"><img src="recursos/logos/clickup.png" alt="ClickUp"></div>
+      <div class="logo-cell logo-cell-img" title="Outlook"><img src="recursos/logos/outlook.png" alt="Outlook"></div>
+      <div class="logo-cell logo-cell-img" title="Calendly"><img src="recursos/logos/calendly.webp" alt="Calendly"></div>
+      <div class="logo-cell logo-cell-img" title="SAP"><img src="recursos/logos/sap.png" alt="SAP"></div>
+      <div class="logo-cell">+ 480</div>
+    </div>
+
+    <p class="t-small font-mono" style="text-align:center;color:var(--muted);">E o que não tem integração nativa: conecta via HTTP / API direto.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 41 — DEMO N8N ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-demo">● Demonstração guiada</div>
+      <div class="t-eyebrow">51 · N5 · Tipos de processo</div>
+    </div>
+    <h2 class="t-h2">Que processo vira <span class="grad-text">workflow N8N.</span></h2>
+    <p class="t-sub">Quando o fluxo se repete e tem gatilho claro, ele pode rodar sozinho.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(12px,1.2vw,20px);flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">01</div>
+        <h3 class="t-h3" style="font-size:clamp(16px,1.2vw,20px);margin-top:10px;">Triagem de e-mails</h3>
+        <p class="t-small" style="margin-top:10px;color:var(--text-2);">IA lê, classifica e distribui por área ou urgência.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">02</div>
+        <h3 class="t-h3" style="font-size:clamp(16px,1.2vw,20px);margin-top:10px;">Consolidação de relatórios</h3>
+        <p class="t-small" style="margin-top:10px;color:var(--text-2);">Dados de múltiplas fontes viram relatório padronizado.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">03</div>
+        <h3 class="t-h3" style="font-size:clamp(16px,1.2vw,20px);margin-top:10px;">Alertas de desvio</h3>
+        <p class="t-small" style="margin-top:10px;color:var(--text-2);">Indicador estoura limite, gestor recebe no WhatsApp.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">04</div>
+        <h3 class="t-h3" style="font-size:clamp(16px,1.2vw,20px);margin-top:10px;">Abertura de chamado</h3>
+        <p class="t-small" style="margin-top:10px;color:var(--text-2);">Cliente envia, IA classifica, abre no sistema certo.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">05</div>
+        <h3 class="t-h3" style="font-size:clamp(16px,1.2vw,20px);margin-top:10px;">Cadastro automatizado</h3>
+        <p class="t-small" style="margin-top:10px;color:var(--text-2);">Formulário dispara criação em ERP, CRM e planilha ao mesmo tempo.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(16px,1.3vw,24px);font-weight:600;">Padrão comum: <span class="grad-text">gatilho → IA decide → sistema executa.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 42 — AGENTES AUTÔNOMOS ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">52 · N5 · Peça 3 de 3 · Piloto Automático</div>
+    <h2 class="t-h1" style="font-size:clamp(48px,5vw,92px);">Agentes — <span class="grad-text">IA com iniciativa.</span></h2>
+
+    <p class="t-sub">LLM + ferramentas + memória + objetivo → <b style="color:var(--text);">age sozinha</b> para atingir o goal.</p>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="mini-ico" style="margin-bottom:14px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <h3 class="t-h3">Ferramentas</h3>
+        <p class="t-small" style="margin-top:8px;">Pode ler planilhas, mandar e-mail, rodar queries, acessar sistemas internos.</p>
+      </div>
+      <div class="card">
+        <div class="mini-ico" style="margin-bottom:14px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <h3 class="t-h3">Memória</h3>
+        <p class="t-small" style="margin-top:8px;">Lembra conversas antigas, dados do cliente, contexto de projetos em andamento.</p>
+      </div>
+      <div class="card">
+        <div class="mini-ico" style="margin-bottom:14px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <h3 class="t-h3">Objetivo</h3>
+        <p class="t-small" style="margin-top:8px;">"Qualifique todo lead novo" — e ele executa até entregar o resultado.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 46 — CASE DATABOOK SAQUETTO (automação N8N) ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-case">◆ Case Nexus #4 · Automação N8N</div>
+      <div class="t-eyebrow">53 · N5 · Case Nexus #4 · Automação N8N · 3min</div>
+    </div>
+    <h2 class="t-h1" style="font-size:clamp(40px,4vw,68px);">Databook Saquetto — <span class="grad-text">5h viraram 5min.</span></h2>
+    <p class="t-sub">Agente de automação N8N que consolida dados e entrega relatório padronizado.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(20px,2vw,36px);">
+      <div style="display:flex;flex-direction:column;gap:clamp(14px,1.4vw,22px);">
+        <div class="card" style="display:flex;flex-direction:column;gap:clamp(10px,1vw,18px);">
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">97,9%</div>
+            <div class="t-eyebrow">Economia de tempo</div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">5min</div>
+            <div class="t-eyebrow">Tempo de execução (era 5h)</div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">100%</div>
+            <div class="t-eyebrow">Consistência de entrega</div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="t-eyebrow">O que a automação faz</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Consolida dados de múltiplas fontes.</p></div>
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Aplica padrão fiscal e contábil.</p></div>
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Gera databook pronto pra diretoria.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="flex:1;background:#0A0A0D;border:1px solid var(--border);border-radius:18px;padding:clamp(14px,1.4vw,22px);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.3);">
+          <img src="recursos/Databook_N8n.png" alt="Workflow N8N Databook Saquetto" style="width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:10px;display:block;">
+        </div>
+        <p class="font-mono t-small" style="text-align:center;color:var(--muted);">Workflow N8N em produção</p>
+      </div>
+    </div>
+
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(16px,1.3vw,24px);font-weight:600;text-align:center;">Antes: colaborador perdia <span class="grad-text">1 dia inteiro por mês</span>. Agora: 5 minutos automáticos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 47 — CASE GESTÃO DE FROTAS PRINER (automação N8N) ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-case">◆ Case Nexus #5 · Automação N8N</div>
+      <div class="t-eyebrow">54 · N5 · Case Nexus #5 · Automação N8N · 3min</div>
+    </div>
+    <h2 class="t-h1" style="font-size:clamp(40px,4vw,68px);">Gestão de Frotas Priner — <span class="grad-text">logística 24/7.</span></h2>
+    <p class="t-sub">Automação que monitora, agenda manutenções e alerta gestores em tempo real.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(20px,2vw,36px);">
+      <div style="display:flex;flex-direction:column;gap:clamp(14px,1.4vw,22px);">
+        <div class="card" style="display:flex;flex-direction:column;gap:clamp(10px,1vw,18px);">
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">24/7</div>
+            <div class="t-eyebrow">Monitoramento contínuo</div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">-40%</div>
+            <div class="t-eyebrow">Tempo em parada de manutenção</div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div class="font-display font-bold grad-text" style="font-size:clamp(44px,4vw,72px);line-height:1;letter-spacing:-0.02em;">100+</div>
+            <div class="t-eyebrow">Veículos acompanhados</div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <div class="t-eyebrow">O que a automação faz</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Integra dados de telemetria + manutenção.</p></div>
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Dispara ordem de serviço automática.</p></div>
+            <div class="flex items-start gap-3"><div style="color:var(--accent);font-size:1.2em;line-height:1;flex-shrink:0;">●</div><p class="t-small">Alerta gestor quando risco aparece.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="flex:1;background:#0A0A0D;border:1px solid var(--border);border-radius:18px;padding:clamp(14px,1.4vw,22px);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.3);">
+          <img src="recursos/Gestao%20de%20Frotas_n8n.png" alt="Workflow N8N Gestão de Frotas Priner" style="width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:10px;display:block;">
+        </div>
+        <p class="font-mono t-small" style="text-align:center;color:var(--muted);">Workflow N8N em produção</p>
+      </div>
+    </div>
+
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(16px,1.3vw,24px);font-weight:600;text-align:center;">Gestor não vive mais apagando incêndio. <span class="grad-text">Acorda e o trabalho tá feito.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE NOVO — LOVABLE ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-wow">✦ Wow Factor</div>
+      <div class="t-eyebrow">55 · N5 · Lovable · 5min</div>
+    </div>
+    <h2 class="t-h1" style="font-size:clamp(40px,4vw,72px);">Processo manual vira <span class="grad-text">ferramenta sob medida.</span></h2>
+    <p class="t-sub">Descreva o processo em português. Receba a aplicação. Não substitui ERP — preenche a lacuna.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);">
+      <div class="card" style="display:flex;flex-direction:column;gap:clamp(12px,1.2vw,18px);">
+        <div class="flex items-center gap-4">
+          <div class="tool-logo logo-neutral-bg" style="width:clamp(44px,4vw,60px);height:clamp(44px,4vw,60px);border-radius:14px;"><img src="recursos/logos/lovable.svg" alt="Lovable"></div>
+          <div class="t-eyebrow">O que ele gera</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <p class="t-body"><b class="grad-text">Interface</b> — tela, formulário, botões.</p>
+          <p class="t-body"><b class="grad-text">Lógica</b> — regras, aprovações, fluxo.</p>
+          <p class="t-body"><b class="grad-text">Banco de dados</b> — registros consultáveis.</p>
+        </div>
+        <div class="badge badge-demo" style="align-self:flex-start;margin-top:auto;">● Demonstração guiada</div>
+      </div>
+
+      <div class="card accent" style="display:flex;flex-direction:column;gap:clamp(10px,1vw,14px);">
+        <div class="t-eyebrow">Exemplos ROCONTEC</div>
+        <p class="t-body"><b>Checklist de inspeção</b> por NBR, no celular.</p>
+        <p class="t-body"><b>Abertura de não-conformidade</b> com fluxo interno.</p>
+        <p class="t-body"><b>Painel de medições</b> previsto × realizado.</p>
+        <p class="t-body"><b>Comparativo de cotações</b> com critério próprio.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — CLAUDE CODE ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-wow">✦ Wow Factor</div>
+      <div class="t-eyebrow">56 · N5 · Claude Code · 3min</div>
+    </div>
+    <h2 class="t-h1" style="font-size:clamp(40px,4vw,72px);">O assistente que <span class="grad-text">executa.</span></h2>
+    <p class="t-sub">ChatGPT responde. Claude Code entrega o trabalho feito.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(14px,1.4vw,22px);">
+      <div class="card" style="display:flex;flex-direction:column;gap:clamp(14px,1.4vw,20px);">
+        <div class="t-eyebrow">O que faz por você</div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <p class="t-body"><b class="grad-text">Documentos</b> — atas, relatórios, briefings, propostas.</p>
+          <p class="t-body"><b class="grad-text">Apresentações</b> — slides completos a partir de roteiro.</p>
+          <p class="t-body"><b class="grad-text">Projetos</b> — organiza arquivos, decisões, progresso.</p>
+          <p class="t-body"><b class="grad-text">Agentes</b> — integrações, automações, workflows.</p>
+        </div>
+        <p class="t-small font-mono" style="color:var(--muted);margin-top:auto;">Este treinamento foi construído com Claude Code.</p>
+      </div>
+
+      <div class="card" style="background:#000;border-color:rgba(34,211,238,0.3);font-family:'JetBrains Mono',monospace;font-size:clamp(11px,0.85vw,14px);color:var(--accent);line-height:1.6;overflow:hidden;display:flex;flex-direction:column;gap:8px;">
+        <div style="color:var(--muted);">$ claude-code</div>
+        <div style="color:var(--text);margin-top:6px;"><span style="color:var(--accent);">&gt;</span> monte a ata desta reunião</div>
+        <div style="color:var(--success);">✓ ata_reuniao.md pronta</div>
+        <div style="color:var(--text);margin-top:10px;"><span style="color:var(--accent);">&gt;</span> gere apresentação sobre IA</div>
+        <div style="color:var(--success);">✓ apresentacao.html pronta</div>
+        <div style="color:var(--text);margin-top:10px;"><span style="color:var(--accent);">&gt;</span> organize o briefing do projeto</div>
+        <div style="color:var(--success);">✓ briefing.md pronto</div>
+        <div style="color:var(--text);margin-top:10px;"><span style="color:var(--accent);">&gt;</span> construa um agente de triagem</div>
+        <div style="color:var(--success);">✓ agente pronto · 12 min</div>
+        <div style="color:var(--text);margin-top:14px;"><span style="color:var(--accent);">&gt;</span> <span style="border-right:2px solid var(--accent);animation:blink 1s infinite;">_</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 48 — EXERCÍCIO 05 ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="flex items-center gap-4">
+      <div class="badge badge-maonamassa">⚡ Mão na Massa · 20 min</div>
+      <div class="t-eyebrow">57 · N5 · Exercício 05 · o mais importante do dia</div>
+    </div>
+    <h2 class="t-h2">Seu primeiro <span class="grad-text">GPT customizado.</span></h2>
+
+    <div class="grid-2" style="flex:1;">
+      <div class="card">
+        <div class="t-eyebrow">Passo a passo</div>
+        <ol class="t-body" style="margin-top:14px;display:flex;flex-direction:column;gap:14px;list-style:none;padding:0;">
+          <li><b style="color:var(--accent);">1.</b> Escolha 1 tarefa recorrente.</li>
+          <li><b style="color:var(--accent);">2.</b> ChatGPT → Explore GPTs → Create.</li>
+          <li><b style="color:var(--accent);">3.</b> Instruções com CPAI embutido.</li>
+          <li><b style="color:var(--accent);">4.</b> Anexe 2-3 exemplos de output bom.</li>
+          <li><b style="color:var(--accent);">5.</b> Teste. Ajuste. Teste de novo.</li>
+        </ol>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Saída do exercício</div>
+        <p class="t-body" style="margin-top:14px;font-size:clamp(18px,1.4vw,26px);"><b>Cada pessoa sai com 1 GPT criado e testado.</b></p>
+        <div class="sep" style="margin:18px 0;"></div>
+        <p class="t-small">Na segunda-feira, está pronto. Abre e usa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 49 — ROI MULTIPLICAÇÃO ========== -->
+<section class="slide" data-level="5">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">58 · N5 · O que você leva daqui</div>
+    <h2 class="t-h2">Você × Copiloto × Piloto = <span class="grad-text">multiplicador.</span></h2>
+
+    <div style="display:flex;flex-direction:column;gap:clamp(14px,1.6vw,26px);flex:1;justify-content:center;">
+      <div>
+        <div class="flex items-baseline justify-between" style="margin-bottom:8px;">
+          <span class="t-h3">Você sozinho</span>
+          <span class="font-display font-bold" style="font-size:clamp(28px,2.4vw,44px);">1×</span>
+        </div>
+        <div class="mult-bar" style="background:var(--surface-3);width:10%;">baseline</div>
+      </div>
+      <div>
+        <div class="flex items-baseline justify-between" style="margin-bottom:8px;">
+          <span class="t-h3">Você + Copiloto</span>
+          <span class="font-display font-bold grad-text" style="font-size:clamp(28px,2.4vw,44px);">3–5×</span>
+        </div>
+        <div class="mult-bar" style="background:linear-gradient(90deg, #0EA5E9 0%, #22D3EE 100%);width:40%;">prompt + CPAI</div>
+      </div>
+      <div>
+        <div class="flex items-baseline justify-between" style="margin-bottom:8px;">
+          <span class="t-h3">Você + Copiloto + Piloto</span>
+          <span class="font-display font-bold grad-text" style="font-size:clamp(28px,2.4vw,44px);">10–20×</span>
+        </div>
+        <div class="mult-bar" style="background:linear-gradient(90deg, #0EA5E9 0%, #6366F1 100%);width:95%;">GPTs + N8N + agentes</div>
+      </div>
+    </div>
+
+    <p class="font-display" style="text-align:center;font-size:clamp(18px,1.4vw,26px);color:var(--text-2);">E isso é só o que <b style="color:var(--text);">medimos</b>. O intangível — energia, criatividade, foco no que importa — é <span class="grad-text font-bold">maior.</span></p>
+  </div>
+</section>
+
+<!-- ========== SLIDE 51 — PLANO 7 DIAS ========== -->
+<section class="slide" data-level="6">
+  <div class="orbs"><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">59 · N6 · Evite o "legal, mas vou esquecer na segunda"</div>
+    <h2 class="t-h2">Na segunda, <span class="grad-text">você faz isso.</span></h2>
+
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(10px,1vw,18px);flex:1;">
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">SEG</div>
+        <p class="t-small" style="margin-top:10px;">Escolha <b>1 tarefa repetitiva</b>. Aplique CPAI. Faça uma vez.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">TER</div>
+        <p class="t-small" style="margin-top:10px;">Refine o prompt. <b>Salve como GPT</b> se fizer sentido.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">QUA</div>
+        <p class="t-small" style="margin-top:10px;"><b>Ensine 1 colega.</b> Quem ensina, fixa.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">QUI</div>
+        <p class="t-small" style="margin-top:10px;">Crie <b>NotebookLM</b> com material técnico seu (normas, manuais).</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow" style="color:var(--accent);">SEX</div>
+        <p class="t-small" style="margin-top:10px;"><b>Automatize</b> uma coisa no N8N. Ou peça ajuda pra gente.</p>
+      </div>
+      <div class="card" style="opacity:0.6;">
+        <div class="t-eyebrow">SÁB</div>
+        <p class="t-small" style="margin-top:10px;"><b>Descanse.</b> IA não dorme — você precisa.</p>
+      </div>
+      <div class="card" style="opacity:0.6;">
+        <div class="t-eyebrow">DOM</div>
+        <p class="t-small" style="margin-top:10px;">Família. Churrasco. Praia. Livro. Escolha.</p>
+      </div>
+    </div>
+
+    <div class="card accent">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,26px);font-weight:600;">Regra: <span class="grad-text">pequeno e todo dia</span> bate grande e nunca. 5 dias consecutivos = hábito instalado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE — MÉTRICAS/ROI (N6) ========== -->
+<section class="slide" data-level="6">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">60 · N6 · Métricas · 3min</div>
+    <h2 class="t-h1">Como medir <span class="grad-text">o ROI</span> disso tudo?</h2>
+    <p class="t-sub">Sem medir, vira moda. Mede e vira cultura.</p>
+
+    <div class="grid-2" style="flex:1;align-items:stretch;gap:clamp(16px,1.6vw,28px);">
+      <div class="card">
+        <div class="t-eyebrow">TEMPO</div>
+        <h3 class="t-h3" style="margin-top:10px;">Antes × depois</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">Minutos por tarefa. Fácil de medir com timer.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">RETRABALHO</div>
+        <h3 class="t-h3" style="margin-top:10px;">% de uso limpo</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">Output usado direto vs quanto você ainda ajustou.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">ADOÇÃO</div>
+        <h3 class="t-h3" style="margin-top:10px;">% do time aplicando</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">Quem usou em 1 tarefa real na semana.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">MULTIPLICAÇÃO</div>
+        <h3 class="t-h3" style="margin-top:10px;">Tarefas/semana com IA</h3>
+        <p class="t-body" style="margin-top:12px;color:var(--text-2);">Volume que você só consegue com a IA no loop.</p>
+      </div>
+    </div>
+
+    <div class="card accent" style="text-align:center;">
+      <p class="font-display" style="font-size:clamp(18px,1.4vw,28px);font-weight:600;">4 números. <span class="grad-text">Mede 1 mês. Apresenta pra diretoria.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 52 — COMPROMISSO ========== -->
+<section class="slide" data-level="6">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress centered">
+    <div class="t-eyebrow">61 · N6 · Compromisso público</div>
+    <h2 class="t-h1" style="max-width:1400px;">Qual processo você <span class="grad-text">automatiza</span><br/>na segunda?</h2>
+
+    <div class="card" style="max-width:900px;padding:clamp(30px,3.5vw,56px);background:rgba(12,12,15,0.85);border:2px dashed var(--border-hover);">
+      <div class="t-eyebrow" style="margin-bottom:20px;">Escreva agora — papel ou celular</div>
+      <div style="height:clamp(80px,10vh,160px);border-bottom:2px solid var(--border);display:flex;align-items:flex-end;">
+        <span class="t-small font-mono" style="color:var(--muted);">→ ________________________________________________</span>
+      </div>
+      <p class="t-small" style="margin-top:18px;color:var(--text-2);">Amanda Miriam vai recolher os compromissos. Na sexta, <b style="color:var(--text);">ela cobra.</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 53 — PRÓXIMOS PASSOS NEXUS ========== -->
+<section class="slide" data-level="6">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner has-progress">
+    <div class="t-eyebrow">62 · N6 · Quando quiser o próximo nível</div>
+    <h2 class="t-h2">Como a Nexus Mind <span class="grad-text">pode continuar</span> com vocês.</h2>
+
+    <div class="grid-3" style="flex:1;align-items:stretch;">
+      <div class="card">
+        <div class="t-eyebrow">Etapa 1</div>
+        <h3 class="t-h3" style="margin-top:10px;">Consultoria de 4h</h3>
+        <p class="t-small" style="margin-top:14px;">Diagnóstico e roadmap de 90 dias priorizado.</p>
+      </div>
+      <div class="card accent">
+        <div class="t-eyebrow">Etapa 2 · recomendada</div>
+        <h3 class="t-h3" style="margin-top:10px;">Sprint de agente</h3>
+        <p class="t-small" style="margin-top:14px;">1 agente sob medida em <b style="color:var(--text);">2 semanas</b>. Do briefing ao deploy.</p>
+      </div>
+      <div class="card">
+        <div class="t-eyebrow">Etapa 3</div>
+        <h3 class="t-h3" style="margin-top:10px;">Parceria contínua</h3>
+        <p class="t-small" style="margin-top:14px;">Squad mensal dedicada. Automações, evolução e treinamento.</p>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--surface-2);text-align:center;padding:clamp(18px,1.8vw,28px);">
+      <div class="flex items-center justify-center gap-8 flex-wrap">
+        <div class="font-display font-bold" style="font-size:clamp(18px,1.4vw,26px);">Lucas Assumpção</div>
+        <div class="font-mono" style="font-size:clamp(14px,1vw,18px);color:var(--accent);">WhatsApp · lucas@nexusmind.ai</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== SLIDE 54 — Q&A (sem progresso) ========== -->
+<section class="slide" data-level="0">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner centered">
+    <div class="t-eyebrow">63 · Q&A · O dia é seu</div>
+    <h2 class="font-display" style="font-weight:800;font-size:clamp(100px,13vw,260px);line-height:0.92;letter-spacing:-0.04em;">
+      <span class="grad-text">Perguntas?</span>
+    </h2>
+    <p class="t-sub" style="max-width:900px;margin-top:clamp(20px,3vh,40px);">Dúvida, ceticismo, caso estranho da sua área — traz.<br/>Vamos até acabar o tempo. Ou o café.</p>
+  </div>
+</section>
+
+<!-- ========== SLIDE — OBRIGADO (sem progresso) ========== -->
+<section class="slide" data-level="0">
+  <div class="orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+  <div class="noise"></div>
+  <div class="slide-inner">
+    <div class="flex items-center justify-between">
+      <img src="Logo_rocontec_fundotransparente.png" alt="ROCONTEC" style="height: clamp(72px, 7vw, 120px); width: auto;">
+      <span class="font-display font-bold" style="font-size: clamp(18px, 1.4vw, 28px);">Nexus Mind</span>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,3vh,40px);">
+      <h2 class="font-display" style="font-weight:800;font-size:clamp(44px,4.5vw,88px);line-height:1.05;letter-spacing:-0.03em;max-width:1500px;">
+        Você começou o dia sendo <span class="grad-text">piloto da sua IA.</span><br/>
+        Agora a IA é <span class="grad-text">piloto do seu trabalho.</span>
+      </h2>
+    </div>
+
+    <div style="display:flex;justify-content:center;">
+      <div class="card" style="max-width:640px;width:100%;text-align:center;padding:clamp(28px,3vw,48px);">
+        <div class="t-eyebrow">Facilitador</div>
+        <div class="font-display font-bold" style="font-size:clamp(26px,2.2vw,40px);margin-top:10px;">Lucas Assumpção</div>
+        <div class="font-mono t-body" style="margin-top:18px;line-height:2;">
+          (31) 99181-7163<br/>
+          lucas@gruponexusmind.com.br
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<!-- Nav hint -->
+<div class="nav-hint">
+  <span class="kbd">←</span><span class="kbd">→</span> navegar
+  <span style="opacity:0.3;">·</span>
+  <span class="kbd">F</span> fullscreen
+  <span style="opacity:0.3;">·</span>
+  <span class="kbd">1-9</span>+<span class="kbd">Enter</span> ir para
+</div>
+
+<div id="gotoOverlay" class="goto-overlay"></div>
+
+<!-- ========== PROGRESS BAR + COUNTER (injetado no topo, dinâmico) ========== -->
+<div id="progressBar" class="progress-bar">
+  <div class="level-dot" data-l="1"><span class="label">N1</span><div class="bar"></div></div>
+  <div class="level-dot" data-l="2"><span class="label">N2</span><div class="bar"></div></div>
+  <div class="level-dot" data-l="3"><span class="label">N3</span><div class="bar"></div></div>
+  <div class="level-dot" data-l="4"><span class="label">N4</span><div class="bar"></div></div>
+  <div class="level-dot" data-l="5"><span class="label">N5</span><div class="bar"></div></div>
+  <div class="level-dot" data-l="6"><span class="label">N6</span><div class="bar"></div></div>
+  <span class="slide-counter" id="slideCounter">01 / 72</span>
+</div>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const progressBar = document.getElementById('progressBar');
+  const counter = document.getElementById('slideCounter');
+  const levelDots = Array.from(document.querySelectorAll('.level-dot'));
+  const gotoOverlay = document.getElementById('gotoOverlay');
+
+  let current = 0;
+  let gotoBuffer = '';
+  let gotoTimer = null;
+
+  function render(){
+    slides.forEach((s,i)=>{
+      s.classList.toggle('active', i===current);
+    });
+    const slide = slides[current];
+    const level = parseInt(slide.dataset.level || '0', 10);
+
+    // Progress bar visibility: hidden on cover (slide 1), Q&A (69), thanks (70)
+    const hideBar = (current === 0 || current === 70 || current === 71);
+    progressBar.classList.toggle('hidden', hideBar);
+
+    // Level dots state
+    levelDots.forEach(d=>{
+      const l = parseInt(d.dataset.l, 10);
+      d.classList.remove('active','done');
+      if(level === 0){ /* all idle */ }
+      else if(l < level) d.classList.add('done');
+      else if(l === level) d.classList.add('active');
+    });
+
+    // Counter
+    counter.textContent = String(current+1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+  }
+
+  function go(i){
+    if(i<0) i=0; if(i>=total) i=total-1;
+    current = i;
+    render();
+  }
+  function next(){ go(current+1); }
+  function prev(){ go(current-1); }
+
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){ document.documentElement.requestFullscreen?.(); }
+    else { document.exitFullscreen?.(); }
+  }
+
+  function showGoto(){
+    gotoOverlay.textContent = '→ ' + gotoBuffer;
+    gotoOverlay.classList.add('show');
+    clearTimeout(gotoTimer);
+    gotoTimer = setTimeout(()=>{
+      gotoOverlay.classList.remove('show');
+      gotoBuffer = '';
+    }, 1500);
+  }
+
+  document.addEventListener('keydown', (e)=>{
+    // digit buffer
+    if(/^[0-9]$/.test(e.key)){
+      gotoBuffer += e.key;
+      showGoto();
+      return;
+    }
+    if(e.key === 'Enter'){
+      if(gotoBuffer){
+        const n = parseInt(gotoBuffer,10);
+        if(!isNaN(n) && n>=1 && n<=total) go(n-1);
+        gotoBuffer = '';
+        gotoOverlay.classList.remove('show');
+      }
+      return;
+    }
+    if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); prev(); }
+    else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+    else if(e.key === 'End'){ e.preventDefault(); go(total-1); }
+    else if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); toggleFullscreen(); }
+    else if(e.key === 'Escape'){ if(document.fullscreenElement) document.exitFullscreen?.(); }
+  });
+
+  // Click to advance (bottom right area)
+  document.addEventListener('click', (e)=>{
+    if(e.target.closest('a,button,input,textarea,select')) return;
+    // divide screen into zones: left 30% prev, right 70% next
+    const x = e.clientX / window.innerWidth;
+    if(x < 0.15) prev(); else if(x > 0.85) next();
+  });
+
+  // Print hook
+  window.addEventListener('beforeprint', ()=>{
+    document.body.classList.add('print-mode');
+    slides.forEach(s=>s.classList.add('active'));
+  });
+  window.addEventListener('afterprint', ()=>{
+    document.body.classList.remove('print-mode');
+    slides.forEach((s,i)=>s.classList.toggle('active', i===current));
+  });
+
+  // Blink cursor animation (slide 46)
+  if(!document.querySelector('#blinkStyle')){
+    const st = document.createElement('style');
+    st.id='blinkStyle';
+    st.textContent = '@keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }';
+    document.head.appendChild(st);
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>
